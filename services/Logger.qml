@@ -37,7 +37,8 @@ Singleton {
 
     function formatLog(cat: string, args: var): string {
         const message = args.map(a => stringify(a)).join(" ");
-        return `[${bold(cat)} - ${Time.fullTime}] => ${message}`; //qmllint disable missing-property
+        const now = Qt.formatTime(new Date(), "hh:mm:ss");
+        return `[${bold(cat)} - ${now}] => ${message}`;
     }
 
     function error(cat: string, ...args): void {

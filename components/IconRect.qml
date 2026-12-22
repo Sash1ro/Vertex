@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
-import QtQuick
 
-import qs.config
+import QtQuick
 import qs.animations
+import qs.config
 import qs.services
 
 Rectangle {
@@ -19,6 +19,7 @@ Rectangle {
 
     TextIcon {
         id: iconItem
+
         anchors.centerIn: parent
         fill: root.fill ? 1 : 0
         text: root.icon

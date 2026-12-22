@@ -24,11 +24,6 @@ LauncherMode {
         return true;
     }
 
-    function submit(rawQuery) {
-        const cmd = rawQuery.trim().slice(1).trim();
-        return runCommand(cmd);
-    }
-
     function items(q) {
         const cmd = q.slice(1).trim();
         const cached = cmd === "" ? null : (root.history.find(h => h.cmd === cmd) ?? null);
@@ -77,7 +72,7 @@ LauncherMode {
 
     placeholder: qsTr("run...")
     icon: "terminal"
-    customSubmit: true
+    customSubmit: false
 
     emptyIcon: "send"
     emptyText: qsTr("Run a command")

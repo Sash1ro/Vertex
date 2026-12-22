@@ -1,22 +1,28 @@
 pragma Singleton
-import QtQuick
 
+import QtQuick
 import qs.services
 
 QtObject {
-    property real speed: 1
     readonly property bool gameModeActive: HyprlandService.gameModeActive
-    readonly property int outMs: gameModeActive ? 0 : Math.round(70 / speed) // quick exhale
-    readonly property int inMs: gameModeActive ? 0 : Math.round(190 / speed) // soft arrival
-    readonly property int fadeMs: gameModeActive ? 0 : Math.round(220 / speed) // opacity / colour changes
-    readonly property int fastFadeMs: gameModeActive ? 0 : Math.round(120 / speed) // opacity / colour changes
-    readonly property int glideMs: gameModeActive ? 0 : Math.round(320 / speed) // things sliding to a new place
-    readonly property int popMs: gameModeActive ? 0 : Math.round(260 / speed) // gentle overshoot
-    readonly property int fastPopMs: gameModeActive ? 0 : Math.round(120 / speed) // gentle overshoot
-    readonly property int stretchLeadMs: gameModeActive ? 0 : Math.round(190 / speed) // leading edge of a stretch
-    readonly property int stretchTrailMs: gameModeActive ? 0 : Math.round(380 / speed) // trailing edge of a stretch
-    readonly property int moveMs: gameModeActive ? 0 : Math.round(280 / speed) // popups / panels changing position
-    readonly property int resizeMs: gameModeActive ? 0 : Math.round(240 / speed) // popups / panels changing size
-    readonly property int revealMs: gameModeActive ? 0 : Math.round(200 / speed) // popups appearing / disappearing
-    readonly property real drift: gameModeActive ? 0 : 4 // px an element rises while arriving (scale it with Utils.s)
+    property real speed: gameModeActive ? 0 : 1
+    readonly property bool instant: gameModeActive || !(speed > 0)
+
+    readonly property int outMs: ms(70)           // quick exhale
+    readonly property int inMs: ms(190)           // soft arrival
+    readonly property int fadeMs: ms(220)         // opacity / colour changes
+    readonly property int fastFadeMs: ms(120)     // opacity / colour changes
+    readonly property int glideMs: ms(320)        // things sliding to a new place
+    readonly property int popMs: ms(260)          // gentle overshoot
+    readonly property int fastPopMs: ms(120)      // gentle overshoot
+    readonly property int stretchLeadMs: ms(190)  // leading edge of a stretch
+    readonly property int stretchTrailMs: ms(380) // trailing edge of a stretch
+    readonly property int moveMs: ms(280)         // popups / panels changing position
+    readonly property int resizeMs: ms(240)       // popups / panels changing size
+    readonly property int revealMs: ms(200)       // popups appearing / disappearing
+    readonly property real drift: Utils.s(4)      // px an element rises while arriving (scale it with Utils.s)
+
+    function ms(base: int): int {
+        return instant ? 0 : Math.round(base / speed);
+    }
 }

@@ -28,12 +28,10 @@ MediaBase {
         topContent: LoadedImage {
             anchors.fill: parent
             visible: !root.compact
-            fill: false
-            load: visible && page.isCurrentPage && page.shouldBeLoaded
-            rounded: true
+            active: visible && page.isCurrentPage && page.shouldBeLoaded
             fallbackIcon: page.playing ? "equalizer" : "sentiment_stressed"
             radius: Utils.s(Tokens.radius.small) //qmllint disable missing-property
-            imgSource: page.songArt
+            source: page.songArt
         }
 
         leftActions: IconButton {

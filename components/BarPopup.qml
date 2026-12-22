@@ -12,6 +12,7 @@ import qs.enums
 import qs.services
 import qs.modules.bar.popups
 import qs.modules.bar.popups.media
+import qs.modules.bar.popups.quicktoggles
 import qs.modules.bar.popups.tray
 
 ShellSurface {
@@ -20,26 +21,27 @@ ShellSurface {
     required property ShellScreen targetScreen
     required property PanelWindow bar
     readonly property bool present: PopupService.open && PopupService.screenName === targetScreen.name
+    readonly property bool cardVisible: present || card.opacity > 0
 
     property bool showBorder: true
     property bool showShadow: true
     property real gap: Utils.s(8)
     property real edgeMargin: Utils.s(8)
     property point barOrigin: Qt.point(0, 0)
-    property int moveDuration: 300
-    property real popDelay: 0.35
+    property int moveDuration: Motion.moveMs
+    property real popDelay: 0.1
     property bool grabReady: false
-    property real popupRadius: Utils.s(Tokens.radius.normal)
+    property real popupRadius: Utils.s(Tokens.radius.normal) //qmllint disable missing-property
 
     property bool switching: false
     property int shownId: PopupId.None
 
-    readonly property var slotList: [calSlot, musicSlot, traySlot, trayMenuSlot, lyricsSlot]
+    readonly property var slotList: [calSlot, qickSlot, musicSlot, traySlot, trayMenuSlot, lyricsSlot]
 
     readonly property Slot activeSlot: slotList.find(s => s.slotId === shownId) ?? null
-    readonly property real contentW: activeSlot?.item?.implicitWidth ?? 0
-    readonly property real contentH: activeSlot?.item?.implicitHeight ?? 0
-    readonly property real contentPadding: activeSlot?.item?.padding ?? 0
+    readonly property real contentW: activeSlot?.item?.implicitWidth ?? 0 //qmllint disable missing-property
+    readonly property real contentH: activeSlot?.item?.implicitHeight ?? 0 //qmllint disable missing-property
+    readonly property real contentPadding: activeSlot?.item?.padding ?? 0 //qmllint disable missing-property
 
     property real lastW: 0
     property real lastH: 0
@@ -49,20 +51,35 @@ ShellSurface {
 
     property real targetX: 0
     property real targetY: 0
+    property real anchorCenterX: 0
+    property bool hasAnchorCenter: false
+
+    function updateAnchorCenter(): void {
+        const a = PopupService.anchor;
+        if (!a) {
+            hasAnchorCenter = false;
+            return;
+        }
+        const p = a.mapToItem(null, 0, 0);
+        anchorCenterX = barOrigin.x + p.x + a.width * 0.5;
+        hasAnchorCenter = true;
+    }
 
     function reposition(): void {
-        const a = PopupService.anchor;
-        if (!a && !present)
+        if (!hasAnchorCenter && !present)
             return;
-        if (!a) {
+        if (!hasAnchorCenter) {
             targetX = (screen.width - targetW) * 0.5;
             targetY = (screen.height - targetH) * 0.5;
             return;
         }
-        const p = a.mapToItem(null, 0, 0);
-        const cx = barOrigin.x + p.x + a.width * 0.5;
-        targetX = Math.round(Math.max(edgeMargin, Math.min(screen.width - targetW - edgeMargin, cx - targetW * 0.5)));
-        targetY = Math.round(bar.position === BarPosition.Bottom ? screen.height - (Tokens.realBarSpace + gap) - targetH : Tokens.realBarSpace + gap);
+        targetX = Math.round(Math.max(edgeMargin, Math.min(screen.width - targetW - edgeMargin, anchorCenterX - targetW * 0.5)));
+        targetY = Math.round(bar.position === BarPosition.Bottom ? screen.height - (Tokens.realBarSpace + gap) - targetH : Tokens.realBarSpace + gap); //qmllint disable missing-property
+    }
+
+    function beginSwitch(): void {
+        switching = true;
+        switchEnd.restart();
     }
 
     screen: targetScreen
@@ -76,6 +93,11 @@ ShellSurface {
     visible: true
     focusable: true
 
+    onBarOriginChanged: if (present) {
+        updateAnchorCenter();
+        reposition();
+    }
+
     onTargetWChanged: if (present)
         reposition()
     onTargetHChanged: if (present)
@@ -87,13 +109,14 @@ ShellSurface {
         lastH = contentH
 
     onPresentChanged: {
+        switching = false;
+        switchEnd.stop();
         if (present) {
-            switching = false;
+            updateAnchorCenter();
             reposition();
             Qt.callLater(() => win.activeSlot?.forceActiveFocus());
             grabDelay.restart();
         } else {
-            switching = false;
             grabDelay.stop();
             grabReady = false;
         }
@@ -148,11 +171,20 @@ ShellSurface {
         }
     }
 
+    Timer {
+        id: switchEnd
+
+        interval: win.moveDuration + 50
+        repeat: false
+        onTriggered: win.switching = false
+    }
+
     Connections {
         function onCurrentChanged() {
             if (PopupService.current === PopupId.None)
                 return;
-            win.switching = win.present && win.grabReady && win.shownId !== PopupId.None && win.shownId !== PopupService.current;
+            if (win.present && win.grabReady && win.shownId !== PopupId.None && win.shownId !== PopupService.current)
+                win.beginSwitch();
             win.shownId = PopupService.current;
         }
 
@@ -162,7 +194,8 @@ ShellSurface {
     Connections {
         function onShown() {
             if (win.grabReady)
-                win.switching = true;
+                win.beginSwitch();
+            win.updateAnchorCenter();
             win.reposition();
         }
 
@@ -212,15 +245,18 @@ ShellSurface {
             anchors.fill: parent
             radius: card.radius
             visible: false
-            layer.enabled: true
+            layer.enabled: clipper.needsMask
         }
 
         Item {
             id: clipper
 
-            anchors.fill: parent
+            readonly property bool needsMask: card.opacity > 0 && win.contentPadding <= 0
 
-            layer.enabled: card.opacity > 0
+            anchors.fill: parent
+            clip: true
+
+            layer.enabled: needsMask
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: clipMask
@@ -230,50 +266,42 @@ ShellSurface {
                 id: calSlot
 
                 slotId: PopupId.Calendar
-                sourceComponent: CalendarP {
-                    isCurrent: calSlot.isCurrent
-                    targetScreen: win.targetScreen
-                }
+                sourceComponent: CalendarP {}
+            }
+
+            Slot {
+                id: qickSlot
+
+                slotId: PopupId.QuickToggles
+                sourceComponent: QuickToggles {}
             }
 
             Slot {
                 id: musicSlot
 
                 slotId: PopupId.Music
-                sourceComponent: MiniPlayer {
-                    isCurrent: musicSlot.isCurrent
-                    targetScreen: win.targetScreen
-                }
+                sourceComponent: MiniPlayer {}
             }
 
             Slot {
                 id: traySlot
 
                 slotId: PopupId.Tray
-                sourceComponent: TrayGrid {
-                    isCurrent: traySlot.isCurrent
-                    targetScreen: win.targetScreen
-                }
+                sourceComponent: TrayGrid {}
             }
 
             Slot {
                 id: trayMenuSlot
 
                 slotId: PopupId.TrayMenu
-                sourceComponent: TrayMenu {
-                    isCurrent: trayMenuSlot.isCurrent
-                    targetScreen: win.targetScreen
-                }
+                sourceComponent: TrayMenu {}
             }
 
             Slot {
                 id: lyricsSlot
 
                 slotId: PopupId.Lyrics
-                sourceComponent: LyricsPlayer {
-                    isCurrent: lyricsSlot.isCurrent
-                    targetScreen: win.targetScreen
-                }
+                sourceComponent: LyricsPlayer {}
             }
         }
 
@@ -284,7 +312,7 @@ ShellSurface {
 
             border {
                 width: win.showBorder ? 1 : 0
-                color: Colors.outline_variant
+                color: Qt.alpha(Colors.outline_variant, 0.7)
             }
         }
 
@@ -322,10 +350,15 @@ ShellSurface {
 
         required property int slotId
         readonly property bool isCurrent: win.shownId === slotId
-        readonly property bool isCurrentlyOpen: isCurrent && PopupService.open
+        readonly property bool isOpen: win.present && isCurrent
+        readonly property bool isShown: isCurrent && win.cardVisible
+        readonly property ShellScreen targetScreen: win.targetScreen
+        readonly property var wrapper: win
 
-        x: slot.item?.padding ?? 0
-        y: slot.item?.padding ?? 0
+        onLoaded: item.slot = slot //qmllint disable missing-property
+
+        x: slot.item?.padding ?? 0 //qmllint disable missing-property
+        y: slot.item?.padding ?? 0 //qmllint disable missing-property
 
         active: true
         focus: isCurrent

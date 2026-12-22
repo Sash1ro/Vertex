@@ -9,44 +9,87 @@ Singleton {
     id: root
 
     readonly property list<HyprlandToplevel> toplevels: Hyprland.toplevels?.values ?? []
-    readonly property bool gameModeActive: toplevels.some(t => (t.lastIpcObject.tags || []).some(tag => tag.startsWith("game")))
+    readonly property bool gameModeActive: toplevels.some(t => (t.lastIpcObject?.tags ?? []).some(tag => tag.startsWith("game")))
 
     property var _focusHistory: ({})
+    property var _pendingFocus: []
+    property int _focusTries: 0
 
+    //lookup
     function getTopLevelByStr(str: string): HyprlandToplevel {
-        const cleaned = str.toLowerCase().trim();
+        const cleaned = Utils.clean(str);
+        if (!cleaned)
+            return null;
 
-        for (let i = 0; i < toplevels.length; i++) {
-            const w = toplevels[i];
-            const wEntry = Apps.getTopLevelEntry(w);
+        const norm = Utils.normalize(cleaned);
 
-            const id = wEntry.id.toLowerCase().trim();
-            const name = wEntry.name.toLowerCase().trim();
-            const sClass = wEntry.startupClass.toLowerCase().trim();
-
-            if ((cleaned.includes(name) && name !== "") || (cleaned.includes(id) && id !== "") || (cleaned.includes(sClass) && sClass !== "")) {
+        for (const w of toplevels) {
+            const appId = Utils.clean(w.wayland?.appId ?? w.lastIpcObject.class);
+            if (appId && (appId === cleaned || appId === norm))
                 return w;
-            }
+        }
+
+        for (const w of toplevels) {
+            if (Apps.entryMatches(Apps.getTopLevelEntry(w), cleaned))
+                return w;
+        }
+
+        for (const w of toplevels) {
+            const title = Utils.clean(w.wayland?.title ?? w.title);
+            if (Utils.stringMatch(cleaned, title))
+                return w;
         }
 
         return null;
     }
 
-    function getActiveScreenName(): string {
-        return Hyprland.focusedMonitor?.name ?? "";
+    function _findAny(strs): HyprlandToplevel {
+        for (const s of strs) {
+            const w = getTopLevelByStr(s);
+            if (w)
+                return w;
+        }
+        return null;
     }
 
-    function focusByStr(str: string): void {
-        Hyprland.refreshToplevels();
-        Qt.callLater(() => {
-            let window = getTopLevelByStr(str);
-            if (window)
-                window.wayland.activate();
-        });
+    // focus
+    function focusWindow(w: HyprlandToplevel): void {
+        if (!w)
+            return;
+
+        if (w.address)
+            focusWindowByAddress(w.address);
+        else
+            w.wayland?.activate();
+    }
+
+    // accepts a single string or an array of strings
+    function focusByStr(strs): void {
+        const list = (Array.isArray(strs) ? strs : [strs]).filter(s => !!s);
+        if (list.length === 0)
+            return;
+
+        _pendingFocus = list;
+        _focusTries = 0;
+
+        const w = _findAny(list);
+        if (w) {
+            focusWindow(w);
+            _pendingFocus = [];
+            return;
+        }
+
+        focusRetry.restart();
     }
 
     function focusWindowByAddress(address: string): void {
-        Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${address}" })`);
+        const addr = address.startsWith("0x") ? address.slice(2) : address;
+        Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${addr}" })`);
+    }
+
+    // workspaces / monitors
+    function getActiveScreenName(): string {
+        return Hyprland.focusedMonitor?.name ?? "";
     }
 
     function nextWorkspace(): void {
@@ -68,8 +111,8 @@ Singleton {
     }
 
     function activeWindowForScreen(screen: ShellScreen): HyprlandToplevel {
-        let ws = workspacesForMonitor(screen);
-        return activeWindowForWorkspace(ws.find(w => w.active));
+        const ws = workspacesForMonitor(screen);
+        return activeWindowForWorkspace(ws.find(w => w.active) ?? null);
     }
 
     function monitorForScreen(screen: ShellScreen): HyprlandMonitor {
@@ -80,30 +123,28 @@ Singleton {
         if (!workspace)
             return null;
 
-        const history = _focusHistory[workspace.name] || [];
-        const alive = toplevels;
+        const alive = Array.from(toplevels);
+        const history = _focusHistory[workspace.name] ?? [];
 
-        for (let i = 0; i < history.length; i++) {
-            let w = history[i];
-            if (alive.includes(w) && w.workspace === workspace) {
+        for (const w of history) {
+            if (alive.includes(w) && w.workspace === workspace)
                 return w;
-            }
         }
 
         return alive.find(w => w.workspace === workspace) ?? null;
     }
 
     function fullscreenOnScreen(screen: ShellScreen): bool {
-        let win = root.activeWindowForScreen(screen)?.wayland;
+        const win = root.activeWindowForScreen(screen)?.wayland;
 
         if (!win || !win.fullscreen)
             return false;
 
-        let screens = win.screens; //qmllint disable unresolved-type
+        const screens = win.screens; //qmllint disable unresolved-type
         if (!screens || screens.length === 0) //qmllint disable missing-property
             return true;
 
-        for (let s of screens) {
+        for (const s of screens) {
             if (s === screen)
                 return true;
         }
@@ -116,6 +157,40 @@ Singleton {
         return monitor ? activeWindowForWorkspace(monitor.activeWorkspace) : null;
     }
 
+    function _pruneHistory(): void {
+        const alive = Array.from(toplevels);
+        const newHistory = {};
+
+        for (const key in _focusHistory) {
+            const kept = _focusHistory[key].filter(w => alive.includes(w));
+            if (kept.length > 0)
+                newHistory[key] = kept;
+        }
+
+        _focusHistory = newHistory;
+    }
+
+    onToplevelsChanged: _pruneHistory()
+
+    Timer {
+        id: focusRetry
+
+        interval: 100
+        repeat: true
+
+        onTriggered: {
+            root._focusTries++;
+            Hyprland.refreshToplevels();
+
+            const w = root._findAny(root._pendingFocus);
+            if (w || root._focusTries >= 15) {
+                root.focusWindow(w);
+                root._pendingFocus = [];
+                stop();
+            }
+        }
+    }
+
     Connections {
         function onActiveToplevelChanged() {
             const t = Hyprland.activeToplevel;
@@ -123,12 +198,10 @@ Singleton {
                 return;
 
             const key = t.workspace.name;
-            const prev = root._focusHistory[key] || [];
+            const prev = root._focusHistory[key] ?? [];
 
-            const updatedHistory = [t, ...prev.filter(w => w !== t)];
             const newHistory = Object.assign({}, root._focusHistory);
-
-            newHistory[key] = updatedHistory;
+            newHistory[key] = [t, ...prev.filter(w => w !== t)];
             root._focusHistory = newHistory;
         }
 

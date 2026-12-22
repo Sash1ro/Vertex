@@ -1,14 +1,13 @@
 pragma ComponentBehavior: Bound
+
+import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import QtQuick
-import QtQuick.Effects
-
+import qs.animations
 import qs.components
 import qs.config
 import qs.enums
 import qs.services
-import qs.animations
 import "./widgets"
 
 Variants {
@@ -22,9 +21,6 @@ Variants {
         ShellSurface {
             id: barWindow
 
-            name: `bar-${screen.name}`
-            screen: scope.modelData
-
             readonly property int position: GlobalState.barPosition
             readonly property bool vertical: position === BarPosition.Left || position === BarPosition.Right
             readonly property real barHeight: Utils.s(Cache.bar.height) //qmllint disable missing-property
@@ -33,9 +29,25 @@ Variants {
             readonly property int dirY: position === BarPosition.Top ? 1 : position === BarPosition.Bottom ? -1 : 0
             readonly property real defSpacing: Utils.s(Tokens.spacing.medium) //qmllint disable missing-property
 
+            //qmllint disable missing-property
+            readonly property bool flush: Cache.bar.autohide || hidden || HyprlandService.fullscreenOnScreen(barWindow.screen) || Cache.bar.margins === 0
+            //qmllint enable missing-property
+
+            readonly property bool hidden: {
+                if (hover.hovered || (PopupService.open && PopupService.screenName === barWindow.screen.name))
+                    return false;
+
+                if (Cache.bar.autohide) //qmllint disable missing-property
+                    return true;
+
+                return HyprlandService.fullscreenOnScreen(barWindow.screen);
+            }
+
+            name: `bar-${screen.name}`
+            screen: scope.modelData
             implicitWidth: vertical ? barHeight + shadowPad : 0
             implicitHeight: vertical ? 0 : barHeight + shadowPad
-            exclusiveZone: Cache.bar.autohide ? 0 : barHeight
+            exclusiveZone: Cache.bar.autohide ? 0 : barHeight //qmllint disable missing-property
 
             WlrLayershell.layer: WlrLayer.Overlay
             aboveWindows: true
@@ -44,17 +56,17 @@ Variants {
             anchors.top: vertical ? true : position === BarPosition.Top
             anchors.bottom: vertical ? true : position === BarPosition.Bottom
 
+            color: "transparent"
+
+            mask: Region {
+                item: content
+            }
+
             margins { //qmllint disable
                 top: barWindow.flush ? 0 : Cache.bar.margins //qmllint disable missing-property
                 left: barWindow.flush ? 0 : Cache.bar.margins //qmllint disable missing-property
                 right: barWindow.flush ? 0 : Cache.bar.margins //qmllint disable missing-property
                 bottom: barWindow.flush ? 0 : Cache.bar.margins //qmllint disable missing-property
-            }
-
-            color: "transparent"
-
-            mask: Region {
-                item: content
             }
 
             HoverHandler {
@@ -64,18 +76,6 @@ Variants {
             BarPopup {
                 targetScreen: scope.modelData
                 bar: barWindow
-            }
-
-            readonly property bool flush: Cache.bar.autohide || hidden || HyprlandService.fullscreenOnScreen(barWindow.screen) || Cache.bar.margins === 0
-
-            readonly property bool hidden: {
-                if (hover.hovered || (PopupService.open && PopupService.screenName === barWindow.screen.name))
-                    return false;
-
-                if (Cache.bar.autohide)
-                    return true;
-
-                return HyprlandService.fullscreenOnScreen(barWindow.screen);
             }
 
             Component {
@@ -107,7 +107,7 @@ Variants {
                 Row {
                     spacing: barWindow.defSpacing
 
-                    Clock {
+                    AppLabel {
                         bar: barWindow
                         targetScreen: barWindow.screen //qmllint disable missing-type
                     }
@@ -118,21 +118,18 @@ Variants {
                 id: rightRow
 
                 Row {
-                    spacing: Utils.s(Tokens.spacing.verySmall) //qmllint disable missing-property
+                    spacing: Utils.s(Tokens.spacing.small) //qmllint disable missing-property
 
                     Tray {
                         bar: barWindow
                         targetScreen: barWindow.screen //qmllint disable missing-type
                     }
-                    Connectivity {
+                    Actions {
                         bar: barWindow
                         targetScreen: barWindow.screen //qmllint disable missing-type
                     }
-                    Bluetooth {
-                        bar: barWindow
-                        targetScreen: barWindow.screen //qmllint disable missing-type
-                    }
-                    Volume {
+
+                    Clock {
                         bar: barWindow
                         targetScreen: barWindow.screen //qmllint disable missing-type
                     }
@@ -200,7 +197,7 @@ Variants {
 
                     anchors.fill: parent
                     color: Colors.getBg()
-                    radius: barWindow.flush ? 0 : Cache.bar.cornerRadius
+                    radius: barWindow.flush ? 0 : Cache.bar.cornerRadius //qmllint disable missing-property
                 }
 
                 Loader {

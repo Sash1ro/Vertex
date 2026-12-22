@@ -1,11 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-
+import qs.animations
+import qs.components
 import qs.config
 import qs.services
-import qs.components
-import qs.animations
 
 Item {
     id: root
@@ -15,21 +14,41 @@ Item {
     property bool canSeek: true
     property real fontSize: Tokens.fontSize.huge //qmllint disable missing-property
 
-    signal seekRequested(real position)
-
     readonly property bool synced: Lyrics.lines.length > 0
-    readonly property string status: Lyrics.loading ? "..." : Lyrics.error
+    readonly property string status: Lyrics.loading ? "fetching lyrics" : Lyrics.error
     readonly property int lyricIndex: active ? Lyrics.indexAt(position) : -1
 
-    SText {
+    signal seekRequested(real position)
+
+    Row {
         anchors.centerIn: parent
-        visible: root.status !== "" && root.active
-        text: root.status
-        size: root.fontSize
+        spacing: Utils.s(Tokens.spacing.medium) //qmllint disable missing-property
+
+        TextIcon {
+            id: statusIcon
+
+            visible: root.status !== "" && root.active
+            anchors.verticalCenter: parent.verticalCenter
+            size: Tokens.iconSize.big //qmllint disable missing-property
+            text: Lyrics.loading ? "hourglass_top" : "search_off"
+
+            Loading {
+                target: statusIcon
+                running: Lyrics.loading && root.active
+            }
+        }
+
+        SText {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.status !== "" && root.active
+            text: qsTr(root.status)
+            size: Tokens.fontSize.big //qmllint disable missing-property
+        }
     }
 
     ListView {
         id: lyricList
+
         anchors.fill: parent
         clip: true
         visible: root.status === "" && root.active
@@ -47,6 +66,7 @@ Item {
 
         delegate: Item {
             id: line
+
             required property var modelData
             required property int index
 
@@ -66,6 +86,7 @@ Item {
 
             SText {
                 id: txt
+
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter

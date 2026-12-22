@@ -115,7 +115,6 @@ Singleton {
             } else {
                 root.history = root._buffer;
                 root._buffer = [];
-                Logger.info(root.serviceCat, `Clipboard history retrieved (${root.history.length} items)`);
                 root._prune();
                 root._decodeMissingImages();
             }

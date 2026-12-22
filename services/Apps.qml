@@ -10,38 +10,42 @@ Singleton {
     readonly property list<DesktopEntry> apps: DesktopEntries.applications.values
     readonly property list<DesktopEntry> displayedApps: DesktopEntries.applications.values.filter(a => !a.noDisplay)
     readonly property string fallbackIcon: "application-x-executable"
-    readonly property var idOverrides: ({
-            "vscodium": "vscodium"
-        })
 
     function getEntry(str: string): DesktopEntry {
         if (!str)
             return null;
 
-        const lower = str.toLowerCase();
-        for (const [key, target] of Object.entries(idOverrides)) {
-            if (lower.includes(key)) {
-                str = target;
-                break;
-            }
-        }
+        const lower = Utils.clean(str);
+        const norm = Utils.normalize(str);
 
-        return DesktopEntries.byId(str) ?? DesktopEntries.byId(str.toLowerCase()) ?? DesktopEntries.heuristicLookup(str) ?? DesktopEntries.heuristicLookup(str.toLowerCase()) ?? apps.find(a => a.startupWmClass?.toLowerCase() === str.toLowerCase()) ?? null;
+        //very long line bc of annoying formating
+        return DesktopEntries.byId(str) || DesktopEntries.byId(lower) || DesktopEntries.heuristicLookup(str) || DesktopEntries.heuristicLookup(lower) || apps.find(a => Utils.clean(a.startupClass) === lower) || apps.find(a => Utils.normalize(a.name) === norm) || apps.find(a => Utils.normalize(a.id) === norm) || apps.find(a => Utils.clean(a.id).includes(lower)) || apps.find(a => Utils.clean(a.execString).includes(lower)) || null;
     }
 
     function getTopLevelEntry(toplevel): DesktopEntry {
         if (!toplevel)
             return null;
 
-        const candidates = new Set([toplevel.appId, toplevel.wayland?.appId, toplevel.id, toplevel.title, toplevel.wayland?.title].filter(Boolean));
+        const candidates = [toplevel.wayland?.appId, toplevel.appId, toplevel.wayland?.title, toplevel.title].filter(v => !!v);
 
-        for (const val of candidates) {
+        for (const val of new Set(candidates)) {
             const entry = getEntry(val);
             if (entry)
                 return entry;
         }
 
         return null;
+    }
+
+    // true if a desktop entry matches a string (id, name or startupClass)
+    function entryMatches(entry: DesktopEntry, str: string): bool {
+        if (!entry || !str)
+            return false;
+
+        const cleaned = Utils.clean(str);
+        const norm = Utils.normalize(str);
+
+        return Utils.stringMatch(norm, Utils.normalize(entry.id)) || Utils.stringMatch(norm, Utils.normalize(entry.name)) || Utils.stringMatch(cleaned, Utils.clean(entry.startupClass));
     }
 
     function getIcon(source): string {

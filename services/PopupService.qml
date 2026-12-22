@@ -16,10 +16,14 @@ Singleton {
     signal shown
 
     function show(id: int, item: Item, screen: ShellScreen, data): void {
-        current = id;
+        const newScreen = screen?.name ?? "";
+        if (open && screenName !== newScreen)
+            open = false;
+
         anchor = item;
+        current = id;
         payload = data ?? null;
-        screenName = screen?.name ?? "";
+        screenName = newScreen;
         open = true;
         shown();
     }

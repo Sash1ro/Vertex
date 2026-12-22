@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
-import QtQuick
 
-import qs.config
+import QtQuick
 import qs.animations
+import qs.config
 import qs.services
 
 Rectangle {
@@ -17,23 +17,25 @@ Rectangle {
     property color rippleColor: Colors.on_surface_variant
     property real hoverAlpha: 0
 
+    signal leftClicked
+    signal rightClicked
+    signal middleClicked
+
     color: Qt.alpha(rippleColor, marea.containsMouse ? hoverAlpha : 0.0)
     radius: height / 2
 
     implicitWidth: iconItem.implicitWidth + Utils.s(fontSize) // horizontal padding
     implicitHeight: iconItem.implicitHeight + Utils.s(8)
 
-    signal leftClicked
-    signal rightClicked
-    signal middleClicked
-
     Ripple {
         id: ripple
+
         rippleColor: root.rippleColor
     }
 
     SText {
         id: iconItem
+
         anchors.centerIn: parent
         text: root.text
         font.weight: root.fontWeight
@@ -49,6 +51,7 @@ Rectangle {
 
     SMArea {
         id: marea
+
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor

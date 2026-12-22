@@ -12,7 +12,7 @@ Singleton {
     property alias bar: json.bar
     property alias theme: json.theme
     property alias display: json.display
-
+    property alias user: json.user
     property alias _file: settingsView
 
     property var _saveResolve: null

@@ -1,165 +1,112 @@
 pragma ComponentBehavior: Bound
-import Quickshell
-import Quickshell.Widgets
-import Quickshell.Wayland
-import Quickshell.Hyprland
+
 import QtQuick
 import QtQuick.Layouts
-import qs.services
-import qs.components
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Widgets
 import qs.animations
+import qs.components
 import qs.config
+import qs.services
 
 BarWidget {
     id: root
 
     property color text_color: Colors.on_surface
-    implicitHeight: Math.ceil(layout.implicitHeight)
-    implicitWidth: Math.ceil(layout.implicitWidth)
 
     readonly property HyprlandWorkspace activeWs: HyprlandService.workspacesForMonitor(targetScreen).find(w => w.active) ?? null
+    readonly property bool iconVisible: true
     readonly property HyprlandToplevel activeToplevel: HyprlandService.activeWindowForWorkspace(activeWs)
     readonly property DesktopEntry app: Apps.getTopLevelEntry(activeToplevel)
-    readonly property string icon: Quickshell.iconPath(app?.icon || activeToplevel, "application-x-executable")
+    readonly property string icon: Apps.getIcon(app)
+    readonly property string appName: app?.name ?? fallback
+    readonly property string appTitle: activeToplevel?.title ?? ""
+    readonly property string fallback: "Desktop"
 
-    readonly property int outMs: 70
-    readonly property int inMs: 190
+    property string shownAppName: ""
+    property string shownAppTitle: ""
+    property string shownAppIcon: Apps.getIcon(app) ?? ""
 
-    Row {
+    function sync() {
+        shownAppName = appName;
+        shownAppTitle = appTitle;
+        shownAppIcon = icon;
+    }
+
+    implicitWidth: layout.implicitWidth + 2 * padding
+    hovered: area.containsMouse
+
+    Component.onCompleted: sync()
+    onAppChanged: swap.restart()
+    onAppTitleChanged: swap.restart()
+
+    opacity: swap.level
+    transform: Translate {
+        y: swap.offset //qmllint disable
+    }
+
+    STooltip {
+        anchorItem: root
+        active: area.containsMouse
+        position: "bottom"
+        delay: 400
+        timeout: 4000
+        text: root.shownAppTitle
+    }
+
+    SwapTransition {
+        id: swap
+
+        drift: Utils.s(4)
+        onCommit: root.sync()
+    }
+
+    RowLayout {
         id: layout
 
-        spacing: Utils.s(7)
+        anchors.centerIn: parent
+        spacing: Utils.s(Tokens.spacing.small) //qmllint disable missing-property
 
         IconImage {
-            id: appIcon
+            id: appIconL
 
-            property string shownSource: ""
-            property bool armed: false
-
-            anchors.verticalCenter: parent.verticalCenter
-            source: shownSource
-            implicitSize: Utils.s(Config.iconSize.big) //qmllint disable missing-property
+            Layout.alignment: Qt.AlignVCenter
+            visible: root.iconVisible && root.shownAppName !== root.fallback
+            source: root.shownAppIcon
+            implicitSize: Utils.s(Tokens.iconSize.big) //qmllint disable missing-property
             backer.sourceSize: Qt.size(implicitSize, implicitSize)
             smooth: true
-            mipmap: true
-            opacity: 0.9
-
-            Component.onCompleted: {
-                shownSource = root.icon;
-                armed = true;
-            }
-
-            Connections {
-                target: root
-                function onIconChanged() {
-                    if (appIcon.armed && appIcon.shownSource !== root.icon)
-                        iconSwap.restart();
-                }
-            }
-
-            SequentialAnimation {
-                id: iconSwap
-
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: appIcon
-                        property: "opacity"
-                        to: 0
-                        duration: root.outMs
-                        easing.type: Easing.InCubic
-                    }
-                    NumberAnimation {
-                        target: appIcon
-                        property: "scale"
-                        to: 0.92
-                        duration: root.outMs
-                        easing.type: Easing.InCubic
-                    }
-                }
-                ScriptAction {
-                    script: appIcon.shownSource = root.icon
-                }
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: appIcon
-                        property: "opacity"
-                        to: 0.9
-                        duration: root.inMs
-                        easing.type: Easing.OutCubic
-                    }
-                    NumberAnimation {
-                        target: appIcon
-                        property: "scale"
-                        to: 1
-                        duration: root.inMs
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
         }
 
         SText {
-            id: appName
+            id: appNameT
 
-            property string value: root.app?.name || "Desktop"
-            property bool armed: false
+            text: root.shownAppName
+            Layout.maximumWidth: Utils.s(Tokens.maxTextSize)
+            Layout.alignment: Qt.AlignVCenter
+        }
 
-            anchors.verticalCenter: parent.verticalCenter
-            size: Config.fontSize.medium //qmllint disable missing-property
-            opacity: 1
+        SText {
+            id: appTitleT
 
-            transform: Translate {
-                id: drift
-            }
-
-            Component.onCompleted: {
-                text = value;
-                armed = true;
-            }
-
-            onValueChanged: if (armed && text !== value)
-                nameSwap.restart()
-
-            SequentialAnimation {
-                id: nameSwap
-
-                NumberAnimation {
-                    target: appName
-                    property: "opacity"
-                    to: 0
-                    duration: root.outMs
-                    easing.type: Easing.InCubic
-                }
-                ScriptAction {
-                    script: {
-                        appName.text = appName.value;
-                        drift.y = Utils.s(4);
-                    }
-                }
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: appName
-                        property: "opacity"
-                        to: 1
-                        duration: root.inMs
-                        easing.type: Easing.OutCubic
-                    }
-                    NumberAnimation {
-                        target: drift
-                        property: "y"
-                        to: 0
-                        duration: root.inMs
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
+            text: root.shownAppTitle
+            alt: true
+            Layout.maximumWidth: Utils.s(Tokens.maxTextSize)
+            Layout.alignment: Qt.AlignVCenter
         }
     }
 
+    SMArea {
+        id: area
+
+        onPressed: mouse => root.pressed(mouse.x, mouse.y)
+        onReleased: root.released()
+        onCanceled: root.released()
+    }
+
     Behavior on implicitWidth {
-        NumberAnimation {
-            duration: root.inMs
-            easing.type: Easing.OutCubic
-        }
+        Settle {}
     }
 }

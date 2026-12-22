@@ -10,7 +10,6 @@ import qs.components
 
 PopupContent {
     id: root
-    padding: Utils.s(Tokens.spacing.small)
 
     readonly property color hoverColor: Qt.rgba(1, 1, 1, 0.08)
 
@@ -18,13 +17,20 @@ PopupContent {
     property var stack: []
     readonly property var currentMenu: stack.length > 0 ? stack[stack.length - 1] : (trayItem?.menu ?? null)
 
+    padding: Utils.s(Tokens.spacing.small)
+
     implicitWidth: col.implicitWidth
     implicitHeight: col.implicitHeight
     focus: true
 
     onTrayItemChanged: {
-        if (isCurrent && !trayItem)
+        if (isOpen && !trayItem)
             PopupService.requestClose();
+    }
+
+    onCurrentMenuChanged: {
+        if (isOpen)
+            wrapper?.beginSwitch();
     }
 
     onIsCurrentChanged: {
@@ -44,6 +50,7 @@ PopupContent {
 
     Connections {
         target: PopupService
+
         function onPayloadChanged() {
             root.stack = [];
             swap.restart();
@@ -62,6 +69,7 @@ PopupContent {
 
     NumberAnimation {
         id: swap
+
         target: col
         property: "opacity"
         from: 0
@@ -72,20 +80,24 @@ PopupContent {
 
     QsMenuOpener {
         id: opener
+
         menu: root.currentMenu
     }
 
     QsMenuOpener {
         id: rootKeep
+
         menu: root.trayItem?.menu ?? null
     }
 
     ColumnLayout {
         id: col
+
         spacing: Utils.s(2)
 
         Rectangle {
             id: backButton
+
             visible: root.stack.length > 0
             Layout.fillWidth: true
             Layout.preferredHeight: Utils.s(28)
@@ -98,6 +110,7 @@ PopupContent {
 
             Row {
                 id: layout
+
                 anchors.left: parent.left
                 spacing: Utils.s(Tokens.spacing.small)
 
@@ -114,6 +127,7 @@ PopupContent {
 
             SMArea {
                 id: backMa
+
                 hoverEnabled: true
                 onClicked: root.pop()
             }
@@ -124,6 +138,7 @@ PopupContent {
 
             delegate: Item {
                 id: row
+
                 required property var modelData
                 required property int index
 
@@ -133,7 +148,9 @@ PopupContent {
                 Layout.fillWidth: true
                 Layout.preferredHeight: modelData.isSeparator ? Utils.s(5) : Utils.s(28)
                 Layout.preferredWidth: modelData.isSeparator ? 0 : Utils.s(16) + rowLayout.implicitWidth + (modelData.hasChildren ? Utils.s(22) : 0)
+
                 property bool shown: false
+
                 scale: shown ? 1 : 0.9
                 opacity: shown ? 1 : 0
                 Component.onCompleted: shown = true
@@ -147,6 +164,7 @@ PopupContent {
 
                 Rectangle {
                     id: separator
+
                     visible: row.modelData.isSeparator
                     anchors.centerIn: parent
                     implicitWidth: parent.width - Utils.s(8)
@@ -182,12 +200,14 @@ PopupContent {
 
                     RowLayout {
                         id: rowLayout
+
                         anchors.verticalCenter: parent.verticalCenter
                         x: Utils.s(8)
                         spacing: Utils.s(8)
 
                         TextIcon {
                             id: check
+
                             visible: row.modelData.buttonType === QsMenuButtonType.CheckBox
                             Layout.preferredWidth: visible ? Utils.s(14) : 0
                             Layout.rightMargin: Utils.s(Tokens.spacing.verySmall)
@@ -197,6 +217,7 @@ PopupContent {
 
                         TextIcon {
                             id: radio
+
                             visible: row.modelData.buttonType === QsMenuButtonType.RadioButton
                             Layout.preferredWidth: visible ? Utils.s(14) : 0
                             Layout.rightMargin: Utils.s(Tokens.spacing.verySmall)
@@ -222,6 +243,7 @@ PopupContent {
 
                     TextIcon {
                         id: subMenuIcon
+
                         visible: row.modelData.hasChildren
                         text: "keyboard_arrow_right"
                         anchors.right: parent.right
@@ -235,6 +257,7 @@ PopupContent {
 
                     SMArea {
                         id: ma
+
                         hoverEnabled: true
                         enabled: row.modelData.enabled
                         onLeftClicked: {

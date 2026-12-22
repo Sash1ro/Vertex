@@ -2,21 +2,23 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Hyprland
-
-import qs.services
+import qs.animations
 import qs.components
 import qs.config
-import qs.animations
+import qs.enums
+import qs.services
 
 BarWidget {
     id: root
 
-    readonly property real slot: Utils.s(20)       // minimum pill width
+    readonly property real slot: Utils.s(20) // minimum pill width
     readonly property real gap: Utils.s(6)
     readonly property real pad: Utils.s(0)
-    readonly property real textPad: Utils.s(8)     // extra room around named labels
+    readonly property real textPad: Utils.s(8) // extra room around named labels
     readonly property real lineInset: Utils.s(6)
     readonly property real lineDrop: Utils.s(10)
+    readonly property int iconType: Widget.Number
+    readonly property int indicatorType: Widget.Underline
 
     property Item activeItem: null
     property bool ready: false
@@ -26,17 +28,8 @@ BarWidget {
         if (!it)
             return;
         const left = row.x + it.x;
-        line.moveTo(left + lineInset, left + it.width - lineInset);
-    }
-
-    Connections {
-        target: root.activeItem
-        function onXChanged() {
-            root.retarget();
-        }
-        function onWidthChanged() {
-            root.retarget();
-        }
+        const inset = root.indicatorType === Widget.Underline ? root.lineInset : 0;
+        line.moveTo(left + inset, left + it.width - inset);
     }
 
     onActiveItemChanged: retarget()
@@ -46,8 +39,18 @@ BarWidget {
         Qt.callLater(() => root.ready = true);
     }
 
-    implicitHeight: Math.ceil(Cache.bar.height)
     implicitWidth: Math.ceil(pad * 2 + row.implicitWidth)
+
+    Connections {
+        function onXChanged() {
+            root.retarget();
+        }
+        function onWidthChanged() {
+            root.retarget();
+        }
+
+        target: root.activeItem
+    }
 
     SMArea {
         onWheelUp: HyprlandService.nextWorkspace()
@@ -56,21 +59,25 @@ BarWidget {
 
     StretchBar {
         id: line
+
         visible: root.activeItem !== null
         animated: root.ready
-        height: Math.max(1, Math.round(Utils.s(1.5)))
-        y: Math.round(root.height / 2 + root.lineDrop)
+        height: root.indicatorType === Widget.Underline ? Math.round(Utils.s(1.5)) : row.implicitHeight
+        radius: root.indicatorType === Widget.Underline ? height / 2 : Utils.s(Tokens.radius.small)
+        y: root.indicatorType === Widget.Underline ? Math.round(root.height / 2 + root.lineDrop) : row.y
         color: Colors.primary
     }
 
     Row {
         id: row
+
+        anchors.verticalCenter: parent.verticalCenter
         x: root.pad
-        height: root.height
         spacing: root.gap
 
         Repeater {
             id: wRep
+
             model: HyprlandService.workspacesForMonitor(root.targetScreen)
 
             delegate: Item {
@@ -89,16 +96,18 @@ BarWidget {
                     root.activeItem = pill
 
                 implicitWidth: Math.max(root.slot, Math.ceil(wname.implicitWidth) + root.textPad)
-                implicitHeight: root.height
+                implicitHeight: Math.max(root.slot, Math.ceil(wname.implicitHeight) + root.textPad)
                 width: implicitWidth
                 height: implicitHeight
 
                 SText {
                     id: wname
+
                     anchors.centerIn: parent
-                    text: pill.modelData.name
-                    color: !pill.isEmpty && !pill.isVisible ? Colors.on_surface_variant : Colors.primary
+                    text: root.iconType === Widget.Number ? pill.modelData.name : Utils.numberToKanji(pill.modelData.name)
+                    color: !pill.isEmpty && !pill.isVisible ? Colors.on_surface_variant : pill.isEmpty && !pill.isVisible ? Colors.on_surface_variant : root.indicatorType === Widget.Underline ? Colors.primary : Colors.on_primary
                     opacity: pill.isVisible ? 1 : pill.hovered ? 0.7 : (pill.isEmpty ? 0.25 : 1)
+                    font.weight: root.iconType === Widget.Number ? 450 : 500
 
                     Behavior on opacity {
                         Fade {}
@@ -107,6 +116,7 @@ BarWidget {
 
                 HoverHandler {
                     id: hh
+
                     cursorShape: Qt.PointingHandCursor
                 }
 

@@ -18,12 +18,7 @@ BarWidget {
     readonly property string artist: root.current?.trackArtist ?? ""
     readonly property string art: root.current?.trackArtUrl ?? ""
 
-    enum Type {
-        Default,
-        Visualizer
-    }
-
-    property int layout: Music.Default
+    property int layout: Widget.Default
 
     property string shownSong: ""
     property string shownArtist: ""
@@ -36,12 +31,13 @@ BarWidget {
     }
 
     function syncCava(): void {
-        Cava.setActive("music-bar", root.visible && root.layout === Music.Visualizer);
+        Cava.setActive("music-bar", root.visible && root.layout === Widget.Visualizer);
     }
 
     visible: !noMedia
-    implicitHeight: Math.ceil(rlayout.implicitHeight + Utils.s(5))
-    implicitWidth: Math.ceil(rlayout.implicitWidth)
+
+    implicitWidth: Math.ceil(rlayout.implicitWidth + 4 * padding)
+    hovered: area.containsMouse
 
     Component.onCompleted: {
         sync();
@@ -60,35 +56,39 @@ BarWidget {
     }
 
     SMArea {
+        id: area
+
         onLeftClicked: if (!root.noMedia)
             PopupService.toggle(PopupId.Music, root, root.targetScreen)
+
+        onPressed: mouse => root.pressed(mouse.x, mouse.y)
+        onReleased: root.released()
+        onCanceled: root.released()
     }
 
     RowLayout {
         id: rlayout
 
         anchors.left: parent.left
-        anchors.leftMargin: Utils.s(2)
+        anchors.leftMargin: 2 * root.padding
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Tokens.spacing.small //qmllint disable missing-property
+        spacing: Utils.s(Tokens.spacing.small) //qmllint disable missing-property
         opacity: swap.level
         transform: Translate {
             y: swap.offset //qmllint disable
         }
 
         LoadedImage {
-            fill: false
             Layout.preferredHeight: Utils.s(Tokens.iconSize.big) //qmllint disable missing-property
-            rounded: true
             radius: Utils.s(4)
-            imgSource: root.shownArt
+            source: root.shownArt
             fallbackIcon: root.noMedia ? "music_note" : "equalizer"
-            showBg: false
-            iconSize: Tokens.iconSize.big //qmllint disable missing-property
+            showBackground: false
+            fallbackIconSize: Tokens.iconSize.big //qmllint disable missing-property
         }
 
         CavaVisualizer {
-            visible: root.layout === Music.Visualizer
+            visible: root.layout === Widget.Visualizer
             Layout.fillHeight: true
             Layout.alignment: Qt.AlignVCenter
             position: "center"
@@ -96,7 +96,7 @@ BarWidget {
         }
 
         SText {
-            visible: !(root.layout === Music.Visualizer)
+            visible: !(root.layout === Widget.Visualizer)
             Layout.maximumWidth: Utils.s(Tokens.maxTextSize)
             text: root.shownSong !== "" ? root.shownSong : root.noMedia ? "No media" : "Unknown"
             color: Colors.on_surface
@@ -108,7 +108,7 @@ BarWidget {
             text: root.shownArtist
             alt: true
             elide: Text.ElideRight
-            visible: text !== "" && !(root.layout === Music.Visualizer)
+            visible: text !== "" && !(root.layout === Widget.Visualizer)
         }
     }
 

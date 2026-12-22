@@ -15,13 +15,13 @@ Item {
     readonly property real totalWidth: barCount > 0 ? barCount * (barWidth + spacing) - spacing : 0
     readonly property real startX: (width - totalWidth) * 0.5
 
-    implicitWidth: 80
-    implicitHeight: 32
-
     function syncBars(): void {
         if (visible && barCount > 0)
             Cava.setBars(barCount);
     }
+
+    implicitWidth: 80
+    implicitHeight: 32
 
     onBarCountChanged: syncBars()
     onVisibleChanged: syncBars()

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-
 import qs.animations
 
 Rectangle {
@@ -22,11 +21,12 @@ Rectangle {
     }
 
     x: leftEdge
-    width: Math.max(rightEdge - leftEdge, height)
+    width: Math.max(rightEdge - leftEdge, 0)
     radius: height / 2
 
     Behavior on leftEdge {
         enabled: root.animated
+
         NumberAnimation {
             duration: root.movingRight ? root.trailMs : root.leadMs
             easing.type: Easing.OutCubic
@@ -34,6 +34,7 @@ Rectangle {
     }
     Behavior on rightEdge {
         enabled: root.animated
+
         NumberAnimation {
             duration: root.movingRight ? root.leadMs : root.trailMs
             easing.type: Easing.OutCubic

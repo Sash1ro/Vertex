@@ -2,19 +2,18 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
+import qs.animations
 import qs.components
 import qs.config
-import qs.services
-import qs.animations
 import qs.enums
+import qs.services
 
 ShellPanel {
     id: root
 
     popupId: PopupId.WallSwitcher
     alignment: PanelPosition.Bottom
-    padding: Utils.s(Tokens.spacing.big)
+    padding: Utils.s(Tokens.spacing.big) //qmllint disable missing-property
 
     contentComponent: Component {
         FocusScope {
@@ -22,7 +21,7 @@ ShellPanel {
 
             readonly property int thumbW: Utils.s(256)
             readonly property int thumbH: Math.round(thumbW * 9 / 16)
-            readonly property real thumbRadius: Utils.s(Tokens.radius.medium)
+            readonly property real thumbRadius: Utils.s(Tokens.radius.medium) //qmllint disable missing-property
             readonly property string query: header.text
 
             readonly property var filtered: {
@@ -33,7 +32,7 @@ ShellPanel {
             }
 
             function isActiveWall(path) {
-                const cur = String(Cache.theme.wallpaper.path);
+                const cur = String(Cache.theme.wallpaper.path); //qmllint disable missing-property
                 return path === cur || path.split("/").pop() === cur.split("/").pop();
             }
 
@@ -61,9 +60,9 @@ ShellPanel {
                     Row {
                         id: palettes
 
-                        visible: Cache.theme.useWallColor
+                        visible: Cache.theme.useWallColor //qmllint disable missing-property
                         Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        spacing: Utils.s(Tokens.spacing.small)
+                        spacing: Utils.s(Tokens.spacing.small) //qmllint disable missing-property
                         clip: true
                         Layout.preferredWidth: implicitWidth
 
@@ -87,13 +86,13 @@ ShellPanel {
                                     anchors.centerIn: parent
                                     width: parent.width
                                     height: width
-                                    radius: Utils.s(Tokens.radius.small)
+                                    radius: Utils.s(Tokens.radius.small) //qmllint disable missing-property
                                     color: swatch.modelData
                                     border.width: 1
                                     border.color: Colors.outline_variant
 
                                     TextIcon {
-                                        visible: Cache.theme.sourceColorIndex === swatch.index
+                                        visible: Cache.theme.sourceColorIndex === swatch.index //qmllint disable missing-property
                                         anchors.centerIn: parent
                                         text: "check_small"
                                         scale: visible ? 1 : 0.8
@@ -147,7 +146,7 @@ ShellPanel {
                             width: scope.thumbW
                             height: scope.thumbH
                             radius: scope.thumbRadius
-                            color: Qt.alpha(Colors.surface_container_highest, Cache.theme.surface.alpha)
+                            color: Qt.alpha(Colors.surface_container_highest, Tokens.targetOpacity)
 
                             TextIcon {
                                 id: imgStateIcon
@@ -159,7 +158,7 @@ ShellPanel {
 
                                 Loading {
                                     target: imgStateIcon
-                                    running: imgStateIcon.visible && img.imgStatus === Image.Loading
+                                    running: imgStateIcon.visible && img.status === Image.Loading
                                 }
                             }
                         }
@@ -167,10 +166,7 @@ ShellPanel {
                         LoadedImage {
                             id: img
 
-                            load: true
-                            imgSource: cell.modelData
-                            fill: false
-                            rounded: true
+                            source: cell.modelData
                             radius: scope.thumbRadius
                             width: scope.thumbW
                             height: scope.thumbH
@@ -218,7 +214,7 @@ ShellPanel {
 
                     Row {
                         anchors.centerIn: parent
-                        spacing: Utils.s(Tokens.spacing.small)
+                        spacing: Utils.s(Tokens.spacing.small) //qmllint disable missing-property
 
                         TextIcon {
                             id: stateIcon

@@ -15,7 +15,7 @@ ShellPanel {
 
     popupId: PopupId.QuickLaunch
     alignment: PanelPosition.Center
-    padding: Utils.s(Tokens.spacing.big)
+    padding: Utils.s(Tokens.spacing.big) //qmllint disable missing-property
 
     contentComponent: Component {
         FocusScope {
@@ -26,6 +26,7 @@ ShellPanel {
             readonly property string finalQuery: query.trim().toLowerCase()
             readonly property int kind: PanelService.payload ?? LauncherType.Runner
 
+            //order matter here, appsMode in the end bc its the default mode
             readonly property var modeList: [commandMode, mathsMode, shortcutsMode, clipMode, filesMode, appsMode]
             readonly property LauncherMode mode: modeList.find(m => m.accepts(kind, finalQuery)) ?? noMode
 
@@ -114,32 +115,30 @@ ShellPanel {
                         required property var modelData
                         readonly property var viewRow: scope.mode.row(modelData)
 
-                        spacing: Utils.s(Tokens.spacing.small)
+                        spacing: Utils.s(Tokens.spacing.small) //qmllint disable missing-property
 
                         IconImage {
                             visible: cell.viewRow.appIcon !== undefined
                             Layout.alignment: Qt.AlignVCenter
                             source: cell.viewRow.appIcon ?? ""
-                            implicitSize: Utils.s(Tokens.iconSize.xxl)
+                            implicitSize: Utils.s(Tokens.iconSize.xxl) //qmllint disable missing-property
                         }
 
                         LoadedImage {
                             visible: cell.viewRow.thumb !== ""
-                            load: visible
-                            rounded: true
-                            qSize: Qt.size(128, 128)
+                            active: visible
+                            sourceSize: Qt.size(128, 128)
                             radius: Utils.s(4)
                             Layout.alignment: Qt.AlignVCenter
-                            fill: false
-                            Layout.preferredWidth: Utils.s(Tokens.iconSize.xxl)
-                            Layout.preferredHeight: Utils.s(Tokens.iconSize.xxl)
-                            imgSource: cell.viewRow.thumb
+                            Layout.preferredWidth: Utils.s(Tokens.iconSize.xxl) //qmllint disable missing-property
+                            Layout.preferredHeight: Utils.s(Tokens.iconSize.xxl) //qmllint disable missing-property
+                            source: cell.viewRow.thumb
                         }
 
                         TextIcon {
                             visible: cell.viewRow.glyph !== ""
                             color: Colors.on_surface
-                            size: Tokens.iconSize.huge
+                            size: Tokens.iconSize.huge //qmllint disable missing-property
                             text: cell.viewRow.glyph
                         }
 
@@ -150,14 +149,14 @@ ShellPanel {
 
                             SText {
                                 Layout.fillWidth: true
-                                text: cell.viewRow.title.replace(/\n/g, " ")
+                                text: cell?.viewRow?.title?.replace(/\n/g, " ") ?? ""
                             }
 
                             SText {
                                 Layout.fillWidth: true
                                 visible: text !== ""
                                 alt: true
-                                text: cell.viewRow.comment.replace(/\n/g, " ")
+                                text: cell?.viewRow?.comment?.replace(/\n/g, " ") ?? ""
                             }
                         }
 
@@ -180,7 +179,7 @@ ShellPanel {
 
                     Row {
                         anchors.centerIn: parent
-                        spacing: Utils.s(Tokens.spacing.small)
+                        spacing: Utils.s(Tokens.spacing.small) //qmllint disable missing-property
 
                         TextIcon {
                             id: stateIcon
@@ -198,7 +197,7 @@ ShellPanel {
                         SText {
                             anchors.verticalCenter: parent.verticalCenter
                             alt: true
-                            text: scope.mode.loading ? "Looking for results" : scope.emptyText
+                            text: scope.mode.loading ? qsTr("Looking for results") : scope.emptyText
                         }
                     }
                 }

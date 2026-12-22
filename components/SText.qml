@@ -8,6 +8,7 @@ Text {
 
     property double size: Tokens.fontSize.normal //qmllint disable missing-property
     property bool alt: false
+    property bool bolder: false
     property bool vertical: false
     property bool rightRot: false
 
@@ -27,11 +28,15 @@ Text {
     font {
         family: Config.font.fontUi //qmllint disable missing-property
         hintingPreference: Font.PreferDefaultHinting
-        weight: 450
+        weight: root.bolder ? 500 : 450
         pixelSize: Utils.s(root.size)
         variableAxes: {
             "wght": root.fontInfo.weight,
             "wdth": 100
         }
+    }
+
+    Behavior on color {
+        Tint {}
     }
 }

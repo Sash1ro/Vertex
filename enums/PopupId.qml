@@ -12,6 +12,7 @@ Singleton {
         Tray,
         TrayMenu,
         WallSwitcher,
-        QuickLaunch
+        QuickLaunch,
+        QuickToggles
     }
 }

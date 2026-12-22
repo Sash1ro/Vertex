@@ -1,6 +1,6 @@
 import QtQuick
 
 NumberAnimation {
-    duration: Motion.resizeMs
-    easing.type: Easing.OutCubic
+    duration: Motion.resizeMs //qmllint disable missing-property
+    easing.type: Easing.OutQuart
 }

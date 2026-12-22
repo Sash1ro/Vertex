@@ -7,6 +7,7 @@ Singleton {
     enum Type {
         Runner,
         Clip,
-        Files
+        Files,
+        Math
     }
 }

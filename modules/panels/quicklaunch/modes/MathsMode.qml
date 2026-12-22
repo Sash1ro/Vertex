@@ -8,6 +8,7 @@ import ".."
 LauncherMode {
     id: root
 
+    property int kind: -1
     property string query: ""
     property string result: ""
     property string resultFor: ""
@@ -37,7 +38,8 @@ LauncherMode {
     }
 
     function accepts(kind, q) {
-        return kind === LauncherType.Runner && q.startsWith("=");
+        root.kind = kind;
+        return (kind === LauncherType.Runner && q.startsWith("=")) || kind === LauncherType.Math;
     }
 
     function findInHistory(expr) {
@@ -51,7 +53,8 @@ LauncherMode {
     }
 
     function items(q) {
-        const expr = q.slice(1).trim();
+        const realQ = root.kind === LauncherType.Runner ? q.slice(1) : q;
+        const expr = realQ.trim();
         const cached = findInHistory(expr);
 
         const targetQuery = cached ? "" : expr;

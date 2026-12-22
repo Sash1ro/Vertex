@@ -88,26 +88,32 @@ Singleton {
         }
     }
 
-    function play(target = null) {
+    function play(target = null): void {
         target = resolveTarget(target);
         if (target && target.canPlay) {
             target.play();
         }
     }
 
-    function pause(target = null) {
+    function pause(target = null): void {
         target = resolveTarget(target);
         if (target && target.canPause) {
             target.pause();
         }
     }
 
-    function focus(target = null) {
-        target = resolveTarget(target);
-        if (target && target.canRaise) {
-            target.raise();
-        }
-        HyprlandService.focusByStr(target.desktopEntry);
+    function getBusId(target = null): string {
+        let player = resolveTarget(target);
+        return player.dbusName?.split(".")[3] ?? "";
+    }
+
+    function focus(target = null): void {
+        let player = resolveTarget(target);
+
+        if (player.canRaise)
+            player.raise();
+
+        HyprlandService.focusByStr([player.desktopEntry, player.identity, getBusId(player)]);
     }
 
     function playPause(target = null) {

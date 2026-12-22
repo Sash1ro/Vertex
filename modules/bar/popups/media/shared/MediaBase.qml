@@ -13,7 +13,7 @@ PopupContent {
     property real pageSpacing: Utils.s(Tokens.spacing.normal) //qmllint disable missing-property
     property Component pageDelegate
     readonly property alias currentIndex: layout.currentIndex
- 
+
     padding: Utils.s(Tokens.spacing.normal) //qmllint disable missing-property
     implicitWidth: Math.ceil(layout.implicitWidth)
     implicitHeight: Math.ceil(layout.implicitHeight + indic.height)
@@ -45,7 +45,8 @@ PopupContent {
 
         current: layout.currentIndex
         length: layout.count
-        anchors.bottom: parent.bottom
+        anchors.top: parent.top
+        anchors.topMargin: root.implicitHeight
         anchors.horizontalCenter: parent.horizontalCenter
         onClicked: i => layout.currentIndex = i
     }

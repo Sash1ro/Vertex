@@ -7,9 +7,20 @@ import qs.services
 FocusScope {
     id: root
 
-    required property bool isCurrent
-    required property ShellScreen targetScreen
+    property var slot: null
+
+    readonly property bool isCurrent: slot?.isCurrent ?? false
+    readonly property bool isOpen: slot?.isOpen ?? false
+    readonly property bool isShown: slot?.isShown ?? false
+    readonly property ShellScreen targetScreen: slot?.targetScreen ?? null
+    readonly property var wrapper: slot?.wrapper ?? null
+
     property real padding: 0
+
+    signal opened
+    signal closed
+
+    onIsOpenChanged: isOpen ? opened() : closed()
 
     focus: isCurrent
     onIsCurrentChanged: if (isCurrent)

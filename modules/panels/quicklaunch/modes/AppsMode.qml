@@ -12,11 +12,13 @@ LauncherMode {
         if (q === "")
             return [];
         const apps = Apps.displayedApps ?? [];
-        return Fuzzy.go(q, apps, {
+        const options = {
             keys: ["name", "id", "comment"],
             limit: 50,
             threshold: 0.3
-        }).map(r => r.obj);
+        };
+
+        return Fuzzy.go(q, apps, options).map(r => r.obj);
     }
 
     function row(item) {

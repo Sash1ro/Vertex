@@ -1,4 +1,5 @@
 import QtQuick
+import qs.animations
 import qs.config
 import qs.services
 
@@ -25,4 +26,8 @@ Text {
     color: Colors.on_surface
     text: ""
     padding: 0
+
+    Behavior on color {
+        Tint {}
+    }
 }

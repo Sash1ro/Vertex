@@ -10,6 +10,8 @@ cache_file="$STATE_DIR/last-folder-color"
 
 command -v papirus-folders >/dev/null 2>&1 || exit 0
 
+gsettings set org.gnome.desktop.interface icon-theme 'Papirus'
+
 if [[ -f "$folder_file" ]]; then
   base="$(<"$folder_file")"
 elif [[ -f "$colors_json" ]]; then

@@ -9,8 +9,8 @@ Slider {
 
     property color highlightColor: Colors.primary
     property color trackColor: Qt.alpha(Colors.on_surface_variant, 0.5)
-    property color handleColor: Colors.primary
-    property color handleBorderColor: Colors.surface
+    property color handleColor: Colors.surface
+    property color handleBorderColor: Colors.primary
     property real trackHeight: Utils.s(5)
     property real trackRadius: Utils.s(3)
     property real handleSize: Utils.s(13)
@@ -27,24 +27,6 @@ Slider {
     bottomPadding: 0
     from: 0
     to: 1
-
-    HoverHandler {
-        cursorShape: root.pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-    }
-
-    Behavior on value {
-        enabled: !root.pressed && !Media.seeking
-
-        Glide {
-        }
-
-    }
-
-    Behavior on trackHeight {
-        Resize {
-        }
-
-    }
 
     background: Item {
         x: 0
@@ -71,7 +53,6 @@ Slider {
             topRightRadius: root.trackRadius
             bottomRightRadius: root.trackRadius
         }
-
     }
 
     handle: Rectangle {
@@ -88,11 +69,21 @@ Slider {
         scale: root.pressed ? root.maxScale : 1
 
         Behavior on scale {
-            Pop {
-            }
-
+            Pop {}
         }
-
     }
 
+    HoverHandler {
+        cursorShape: root.pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+    }
+
+    Behavior on value {
+        enabled: !root.pressed && !Media.seeking
+
+        Glide {}
+    }
+
+    Behavior on trackHeight {
+        Resize {}
+    }
 }

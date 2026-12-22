@@ -1,3 +1,4 @@
+// Fade.qml
 import QtQuick
 
 NumberAnimation {

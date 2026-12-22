@@ -1,12 +1,11 @@
 {
     "bar": {
         "autohide": false,
-        "cornerRadius": 20,
+        "cornerRadius": 30,
         "height": 38,
         "margins": 0,
         "pinnedTray": [
-            "discord",
-            "feishin_status_icon_1"
+            "discord"
         ]
     },
     "display": {
@@ -14,14 +13,14 @@
             "icons": "Material Symbols Rounded",
             "text": "Rubik"
         },
-        "scale": 1
+        "scale": 1.2
     },
     "theme": {
-        "customColor": "#7c3aed",
-        "mode": 1,
+        "customColor": "#3c60d7",
+        "mode": 2,
         "rounding": 17,
         "schemeType": 0,
-        "sourceColorIndex": 0,
+        "sourceColorIndex": 1,
         "surface": {
             "alpha": 0.75,
             "blur": true,
@@ -31,8 +30,8 @@
         "tintTrayIcon": false,
         "useWallColor": true,
         "wallpaper": {
-            "folder": "/home/sash1ro/.config/hyprlab/wallpapers",
-            "path": "/home/sash1ro/.config/hyprlab/wallpapers/desertnight.png",
+            "folder": "/home/sash1ro/Images/wallpapers",
+            "path": "/home/sash1ro/Images/wallpapers/greenmoutain.jpg",
             "tinted": false,
             "transition": 5
         }

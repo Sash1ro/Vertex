@@ -9,12 +9,17 @@ Rectangle {
     id: root
 
     property real iconSize: Tokens.iconSize.big //qmllint disable missing-property
+    property real pad: Utils.s(2)
     property bool fill: false
     property string icon: "ads_click"
-    property real pressedRatio: 0.94
+    property real pressedRatio: 0.9
 
     property color rippleColor: Colors.on_surface_variant
+    property color iconColor: Colors.on_surface
     property real hoverAlpha: 0.1
+
+    readonly property real iconPx: Math.round(Utils.s(iconSize))
+    readonly property real padPx: Math.round(pad)
 
     signal leftClicked(MouseEvent mouse)
     signal rightClicked(MouseEvent mouse)
@@ -25,35 +30,40 @@ Rectangle {
     color: Colors.transparent
     radius: height / 2
 
-    implicitWidth: Utils.s(iconSize) + Utils.s(2)
-    implicitHeight: Utils.s(iconSize) + Utils.s(2)
+    implicitWidth: iconPx + padPx * 2
+    implicitHeight: iconPx + padPx * 2
 
-    Rectangle {
-        anchors.fill: parent
-        color: Qt.alpha(root.rippleColor, marea.containsMouse ? root.hoverAlpha : 0.0)
-        radius: height / 2
+    opacity: enabled ? 1 : 0.35
 
-        Behavior on color {
-            Tint {}
-        }
+    Behavior on opacity {
+        Fade {}
     }
 
     Ripple {
         id: ripple
 
+        hovered: marea.containsMouse
         rippleColor: root.rippleColor
     }
 
     TextIcon {
         id: iconItem
 
-        anchors.centerIn: parent
+        x: root.padPx
+        y: root.padPx
+        width: root.iconPx
+        height: root.iconPx
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+
         fill: root.fill ? 1 : 0
         text: root.icon
+        color: root.iconColor
+        size: root.iconSize
 
-        size: marea.pressed ? root.iconSize * root.pressedRatio : root.iconSize
+        scale: marea.pressed ? root.pressedRatio : 1
 
-        Behavior on size {
+        Behavior on scale {
             Settle {
                 duration: Motion.outMs
             }

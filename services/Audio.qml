@@ -11,7 +11,8 @@ Singleton {
     property PwNode sink: Pipewire.defaultAudioSink //Output
     property PwNode source: Pipewire.defaultAudioSource //Input
     property bool ready: sink?.ready ?? false
-    property real volume: sink?.audio?.volume ?? 0
+    readonly property real volume: sink?.audio?.volume ?? 0
+    readonly property real micVolume: source?.audio?.volume ?? 0
 
     readonly property list<var> appOutputs: Pipewire?.nodes?.values.filter(n => n.isStream && n.isSink && n.audio) ?? null
     readonly property list<var> appInputs: Pipewire?.nodes?.values.filter(n => n.isStream && !n.isSink && n.audio) ?? null
@@ -73,13 +74,5 @@ Singleton {
 
     PwObjectTracker {
         objects: [root.sink, root.source]
-    }
-
-    Connections {
-        function onVolumeChanged() {
-            root.volume = root.sink?.audio.volume;
-        }
-
-        target: root.sink?.audio ?? null
     }
 }

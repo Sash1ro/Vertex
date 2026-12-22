@@ -10,6 +10,9 @@ FloatingWindow {
     color: Colors.getBg()
     onClosed: GlobalState.settings = false
 
+    // minimumSize: Qt.size(1000, 800)
+    // maximumSize: minimumSize
+
     Row {
         anchors.centerIn: parent
         spacing: 8

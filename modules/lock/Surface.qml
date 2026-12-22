@@ -81,14 +81,12 @@ Item {
             spacing: 0
 
             LoadedImage {
-                gif: true
+                animated: true
                 Layout.preferredHeight: 300
                 Layout.preferredWidth: 300
                 Layout.alignment: Qt.AlignHCenter
-                fill: false
-                rounded: true
                 radius: Tokens.radius.normal //qmllint disable missing-property
-                imgSource: Media.currentPlayer.trackArtUrl ?? ""
+                source: Media.currentPlayer?.trackArtUrl ?? ""
             }
 
             SText {
@@ -155,14 +153,12 @@ Item {
                 LoadedImage {
                     id: imageLoader
 
-                    fill: false
                     Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                     Layout.preferredHeight: 60
                     Layout.preferredWidth: 60
-                    imgSource: Cache.display.user.avatar
-                    load: Lock.locked
+                    source: Cache.display.user.avatar
+                    active: Lock.locked
                     radius: height / 2
-                    rounded: true
                 }
 
                 Rectangle {

@@ -1,21 +1,17 @@
 pragma ComponentBehavior: Bound
-import Quickshell
-import Quickshell.Services.SystemTray
+
 import QtQuick
 import QtQuick.Layouts
-import qs.services
-import qs.components
-import qs.enums
 import qs.animations
-
+import qs.components
 import qs.config
+import qs.enums
+import qs.services
+import Quickshell.Services.SystemTray
 import qs.modules.bar.popups.tray.shared
 
 BarWidget {
     id: root
-
-    implicitHeight: Math.ceil(layout.implicitHeight)
-    implicitWidth: Math.ceil(layout.implicitWidth)
 
     readonly property list<SystemTrayItem> trays: SysTray.trays
     property bool open: PopupService.isOpen(PopupId.Tray)
@@ -23,17 +19,25 @@ BarWidget {
     property bool droppingMode: false
     property real dropProgress: droppingMode ? 1 : 0
 
+    implicitWidth: Math.ceil(layout.implicitWidth)
+
     Behavior on dropProgress {
         Settle {}
     }
 
+    HoverHandler {
+        id: hover
+    }
+
     RowLayout {
         id: layout
+
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Utils.s(Tokens.spacing.small)
+        spacing: Utils.s(Tokens.spacing.small) //qmllint disable missing-property
 
         TextIcon {
             id: addIcon
+
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: implicitWidth * root.dropProgress
             Layout.rightMargin: -layout.spacing * (1 - root.dropProgress)
@@ -41,7 +45,7 @@ BarWidget {
             opacity: root.dropProgress
             scale: 0.6 + 0.4 * root.dropProgress
             text: "add_circle"
-            size: Tokens.iconSize.normal
+            size: Tokens.iconSize.normal //qmllint disable missing-property
         }
 
         Repeater {
@@ -49,6 +53,7 @@ BarWidget {
 
             delegate: TrayItem {
                 id: trayItem
+
                 targetScreen: root.targetScreen
                 implicitHeight: Utils.s(18)
                 implicitWidth: Utils.s(18)
@@ -58,6 +63,7 @@ BarWidget {
 
         IconButton {
             id: button
+
             Layout.alignment: Qt.AlignVCenter
             icon: "keyboard_arrow_down"
             rotation: root.open ? 180 : 0

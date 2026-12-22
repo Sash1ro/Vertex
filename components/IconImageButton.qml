@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell.Widgets
-
+import qs.animations
+import qs.components
 import qs.config
 import qs.services
-import qs.components
-import qs.animations
 
 Rectangle {
     id: root
@@ -16,10 +16,6 @@ Rectangle {
     property real pressedRatio: 0.94
 
     property real hoverAlpha: 0
-    color: Qt.alpha(rippleColor, marea.containsMouse ? hoverAlpha : 0.0)
-    radius: height / 2
-    implicitWidth: iconItem.implicitWidth + Utils.s(4)
-    implicitHeight: iconItem.implicitHeight + Utils.s(4)
 
     signal leftClicked(MouseEvent mouse)
     signal rightClicked(MouseEvent mouse)
@@ -27,8 +23,14 @@ Rectangle {
     signal wheelUp(WheelEvent wheel)
     signal wheelDown(WheelEvent wheel)
 
+    color: Qt.alpha(rippleColor, marea.containsMouse ? hoverAlpha : 0.0)
+    radius: height / 2
+    implicitWidth: iconItem.implicitWidth + Utils.s(4)
+    implicitHeight: iconItem.implicitHeight + Utils.s(4)
+
     IconImage {
         id: iconItem
+
         anchors.centerIn: parent
         source: root.icon
         implicitSize: root.iconSize
@@ -43,11 +45,14 @@ Rectangle {
 
     Ripple {
         id: ripple
+
+        hovered: marea.containsMouse
         rippleColor: root.rippleColor
     }
 
     SMArea {
         id: marea
+
         anchors.fill: parent
 
         onLeftClicked: m => root.leftClicked(m)

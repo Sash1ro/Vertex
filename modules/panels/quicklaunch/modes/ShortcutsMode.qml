@@ -17,6 +17,12 @@ LauncherMode {
             execute: () => PanelService.payload = LauncherType.Files
         },
         {
+            name: "calculations",
+            comment: "do calculations or maths expressions using qalc",
+            icon: "calculate",
+            execute: () => PanelService.payload = LauncherType.Math
+        },
+        {
             name: "wallpapers",
             comment: "show the wallpaper panel",
             icon: "wallpaper",

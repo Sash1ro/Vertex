@@ -26,6 +26,6 @@ Singleton {
         id: clock
 
         Component.onCompleted: root.ready = true
-        precision: SystemClock.Seconds
+        precision: SystemClock.Minutes
     }
 }

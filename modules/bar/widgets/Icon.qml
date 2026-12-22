@@ -1,18 +1,15 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import Qt5Compat.GraphicalEffects
-
-import qs.services
 import qs.components
+import qs.services
 
 BarWidget {
     id: root
 
     property double iconSize: Utils.s(24)
-    
-    implicitHeight: iconSize
+
     implicitWidth: iconSize
 
     Image {

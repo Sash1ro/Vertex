@@ -96,6 +96,7 @@ Item {
 
     GridView {
         id: grid
+
         x: 0
         y: 0
         width: root.columns * cellWidth
@@ -131,6 +132,7 @@ Item {
 
         StretchBar2D {
             id: selectionIndicator
+
             parent: grid.contentItem
             z: 2
             color: "transparent"
@@ -143,6 +145,7 @@ Item {
 
     Item {
         id: emptyHost
+
         anchors.fill: parent
         visible: grid.count === 0
     }

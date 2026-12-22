@@ -24,7 +24,7 @@ Item {
     property alias leftActions: leftSlot.data
 
     readonly property DesktopEntry app: Apps.getEntry(modelData.desktopEntry)
-    readonly property string icon: Apps.getIcon(app)
+    readonly property string icon: app ? Apps.getIcon(app) : Apps.getIcon(Media.getBusId(modelData))
 
     readonly property string songTitle: modelData.trackTitle ?? ""
     readonly property string songArtist: modelData.trackArtist ?? ""
@@ -80,7 +80,7 @@ Item {
 
             visible: !page.compact
             Layout.fillWidth: true
-            Layout.preferredHeight: width
+            Layout.preferredHeight: page.pageWidth
         }
 
         RowLayout {
@@ -91,14 +91,12 @@ Item {
 
                 LoadedImage {
                     visible: page.showThumbnail
-                    fill: false
-                    load: page.showThumbnail && page.isCurrentPage && page.shouldBeLoaded
+                    active: page.showThumbnail && page.isCurrentPage && page.shouldBeLoaded
                     Layout.preferredWidth: height
                     Layout.fillHeight: true
-                    rounded: true
                     fallbackIcon: page.playing ? "equalizer" : "sentiment_stressed"
                     radius: Utils.s(Tokens.radius.small) //qmllint disable missing-property
-                    imgSource: page.songArt
+                    source: page.songArt
                 }
 
                 ColumnLayout {
@@ -169,7 +167,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.alignment: Qt.AlignBottom
-            spacing: 0
+            spacing: Utils.s(Tokens.spacing.verySmall)
 
             Item {
                 Layout.fillWidth: true
@@ -186,12 +184,11 @@ Item {
 
             Row {
                 Layout.alignment: Qt.AlignVCenter
-                spacing: Utils.s(Tokens.spacing.verySmall) //qmllint disable missing-property
+                spacing: 0//qmllint disable missing-property
 
                 IconButton {
                     icon: "skip_previous"
                     enabled: page.modelData.canGoPrevious
-                    opacity: enabled ? 1 : 0.35
                     iconSize: Tokens.iconSize.xl //qmllint disable missing-property
                     onLeftClicked: Media.previous(page.modelData)
                 }
@@ -205,7 +202,6 @@ Item {
                 IconButton {
                     icon: "skip_next"
                     enabled: page.modelData.canGoNext
-                    opacity: enabled ? 1 : 0.35
                     iconSize: Tokens.iconSize.xl //qmllint disable missing-property
                     onLeftClicked: Media.next(page.modelData)
                 }

@@ -1,44 +1,49 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
-import QtQuick.Layouts
-import qs.services
 import qs.components
-import qs.enums
-import qs.animations
 import qs.config
+import qs.enums
+import qs.services
 
 BarWidget {
     id: root
 
     property color text_color: Colors.on_surface
 
-    implicitHeight: Math.ceil(row.implicitHeight)
-    implicitWidth: Math.ceil(row.implicitWidth)
+    implicitWidth: Math.ceil(row.implicitWidth + 2 * padding)
+    hovered: area.containsMouse
 
     Row {
         id: row
 
-        Layout.alignment: Qt.AlignCenter
+        anchors.centerIn: parent
         spacing: Tokens.spacing.small //qmllint disable missing-property
 
-        SText {
-            id: date
+        // SText {
+        //     id: date
 
-            text: Time.date
-            anchors.verticalCenter: parent.verticalCenter
-            alt: true
-        }
+        //     text: Time.date
+        //     anchors.baseline: time.baseline
+        //     alt: true
+        // }
 
         SText {
             id: time
 
-            text: Time.time
             anchors.verticalCenter: parent.verticalCenter
+            // anchors.verticalCenterOffset: 1
+            text: Time.time
             color: Colors.on_surface
         }
     }
 
     SMArea {
+        id: area
+
         onLeftClicked: PopupService.toggle(PopupId.Calendar, root, root.targetScreen)
+        onPressed: mouse => root.pressed(mouse.x, mouse.y)
+        onReleased: root.released()
+        onCanceled: root.released()
     }
 }
