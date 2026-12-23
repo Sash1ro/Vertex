@@ -70,6 +70,8 @@ ColumnLayout {
     }
 
     Rectangle {
+        id: separtor
+
         Layout.fillWidth: true
         Layout.preferredHeight: 1
         Layout.bottomMargin: Utils.s(Tokens.spacing.small)

@@ -9,6 +9,10 @@ TextInput {
     property bool transparent: false
     property string placeholder: ""
 
+    property bool password: false
+
+    echoMode: password ? TextInput.Password : TextInput.Normal
+
     color: Colors.on_surface
     selectionColor: Colors.primary
     selectedTextColor: Colors.on_primary
@@ -26,6 +30,10 @@ TextInput {
             "wght": 450,
             "wdth": 100
         }
+    }
+
+    HoverHandler {
+        cursorShape: Qt.IBeamCursor
     }
 
     SText {

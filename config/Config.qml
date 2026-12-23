@@ -10,6 +10,7 @@ Singleton {
 
     //qmllint disable missing-property
     readonly property string version: "0.1"
+    readonly property string shellName: "Vertex"
     readonly property real opacity: Cache.theme.surface.transparency ? Cache.theme.surface.alpha : 1
 
     readonly property QtObject font: QtObject {

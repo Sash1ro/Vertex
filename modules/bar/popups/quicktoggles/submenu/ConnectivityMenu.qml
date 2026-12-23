@@ -78,20 +78,9 @@ Item {
                 Layout.fillWidth: true
             }
 
-            TextIcon {
-                id: scanIcon
-
-                Layout.alignment: Qt.AlignVCenter
-                visible: root.powered && root.scanning && list.count > 0
-                text: "progress_activity"
+            LoadingSpinner {
                 color: Colors.on_surface_variant
-                renderType: Text.CurveRendering
-
-                Loading {
-                    target: scanIcon
-                    running: scanIcon.visible
-                    circular: true
-                }
+                running: root.powered && root.scanning && list.count > 0
             }
 
             SSwitch {

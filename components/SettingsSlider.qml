@@ -32,10 +32,12 @@ Slider {
     property real handleSize: trackHeight - Utils.s(8)
     property real handleBorderWidth: Utils.s(2)
     property real handleGap: Utils.s(4)
-    property bool _wheeling: false
     readonly property real maxScale: 1.12
 
-    readonly property real handleCenterX: (root.handleSize / 2) + root.handleGap + (root.visualPosition * Math.max(0, width - root.handleSize - (root.handleGap * 2)))
+    property bool interacting: false
+    property real shownPosition: visualPosition
+
+    readonly property real handleCenterX: (root.handleSize / 2) + root.handleGap + (root.shownPosition * Math.max(0, width - root.handleSize - (root.handleGap * 2)))
 
     signal middleClicked(m: MouseEvent)
 
@@ -44,6 +46,15 @@ Slider {
     padding: 0
     from: 0
     to: 1
+
+    onPressedChanged: {
+        if (pressed) {
+            releaseDelay.stop();
+            interacting = true;
+        } else {
+            releaseDelay.restart();
+        }
+    }
 
     background: Rectangle {
         id: bg
@@ -84,10 +95,6 @@ Slider {
 
             color: bg.iconOnRight ? root.inactiveContentColor : root.contentColor
 
-            Behavior on x {
-                Glide {}
-            }
-
             Behavior on color {
                 Tint {}
             }
@@ -102,10 +109,6 @@ Slider {
             x: bg.valueOnLeft ? Math.max(iconItem.visible && !bg.iconOnRight ? iconItem.x + iconItem.width + Utils.s(8) : Utils.s(12), root.handleCenterX - (root.handleSize / 2) - width - Utils.s(8)) : parent.width - width - Utils.s(12)
             font.pixelSize: Utils.s(12)
             color: bg.valueOnLeft ? root.contentColor : root.inactiveContentColor
-
-            Behavior on x {
-                Pop {}
-            }
 
             Behavior on color {
                 Tint {}
@@ -141,23 +144,26 @@ Slider {
 
         onMiddleClicked: m => root.middleClicked(m)
         onWheelUp: d => {
-            root._wheeling = true;
             root.value = Math.min(root.to, root.value + 0.05);
             root.moved();
-            Qt.callLater(() => root._wheeling = false);
         }
         onWheelDown: d => {
-            root._wheeling = true;
             root.value = Math.max(root.from, root.value - 0.05);
             root.moved();
-            Qt.callLater(() => root._wheeling = false);
         }
 
         cursorShape: root.pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor
     }
 
-    Behavior on value {
-        enabled: !root.pressed && !root._wheeling
+    Timer {
+        id: releaseDelay
+
+        interval: 200
+        onTriggered: root.interacting = false
+    }
+
+    Behavior on shownPosition {
+        enabled: !root.pressed
 
         Glide {}
     }

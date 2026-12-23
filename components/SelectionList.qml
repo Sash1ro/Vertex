@@ -62,7 +62,7 @@ Item {
         return false;
     }
 
-    onValuesChanged: Qt.callLater(list.resetSelection)
+    onValuesChanged: resetTimer.restart()
 
     ListView {
         id: list
@@ -122,9 +122,17 @@ Item {
             positionViewAtIndex(currentIndex, ListView.Contain);
             retargetIndicator(true);
         }
-        onCountChanged: Qt.callLater(resetSelection)
+        onCountChanged: resetTimer.restart()
         onWidthChanged: retargetIndicator(false)
         Component.onCompleted: retargetIndicator(false)
+
+        Timer {
+            id: resetTimer
+
+            interval: 0
+            repeat: false
+            onTriggered: list.resetSelection()
+        }
 
         StretchBar2D {
             id: selectionIndicator

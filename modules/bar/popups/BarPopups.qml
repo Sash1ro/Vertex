@@ -10,10 +10,10 @@ import qs.components
 import qs.config
 import qs.enums
 import qs.services
-import qs.modules.bar.popups
-import qs.modules.bar.popups.media
-import qs.modules.bar.popups.quicktoggles
-import qs.modules.bar.popups.tray
+import "./calendar"
+import "./media"
+import "./quicktoggles"
+import "./tray"
 
 ShellSurface {
     id: win
@@ -224,7 +224,7 @@ ShellSurface {
         scale: card.scale
     }
 
-    Rectangle {
+    Background {
         id: card
 
         x: win.targetX
@@ -232,11 +232,8 @@ ShellSurface {
         width: win.targetW
         height: win.targetH
 
-        radius: win.popupRadius
-        color: Colors.getBg()
-
-        opacity: win.present ? 1 : 0
-        scale: win.present ? 1 : 0.9
+        showCondition: win.present
+        animateGeometry: win.switching
         transformOrigin: Item.Top
 
         Rectangle {
@@ -314,34 +311,6 @@ ShellSurface {
                 width: win.showBorder ? 1 : 0
                 color: Qt.alpha(Colors.outline_variant, 0.7)
             }
-        }
-
-        Behavior on opacity {
-            Fade {}
-        }
-        Behavior on scale {
-            Pop {}
-        }
-
-        Behavior on x {
-            enabled: win.switching
-
-            Reposition {}
-        }
-        Behavior on y {
-            enabled: win.switching
-
-            Reposition {}
-        }
-        Behavior on width {
-            enabled: win.switching
-
-            Resize {}
-        }
-        Behavior on height {
-            enabled: win.switching
-
-            Resize {}
         }
     }
 

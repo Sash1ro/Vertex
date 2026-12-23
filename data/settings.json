@@ -20,7 +20,7 @@
         "mode": 2,
         "rounding": 17,
         "schemeType": 0,
-        "sourceColorIndex": 1,
+        "sourceColorIndex": 0,
         "surface": {
             "alpha": 0.75,
             "blur": true,

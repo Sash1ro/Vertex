@@ -8,44 +8,71 @@ import qs.services
 Rectangle {
     id: root
 
-    property real fontSize: Tokens.fontSize.normal //qmllint disable missing-property
-    property real fontWeight: 450
-    property color textColor: Colors.surface
     property string text: ""
-    property real pressedRatio: 0.94
+    property string icon: ""
+    property bool primary: false
+    property bool flat: false
 
-    property color rippleColor: Colors.on_surface_variant
-    property real hoverAlpha: 0
+    property real fontSize: Tokens.fontSize.normal //qmllint disable missing-property
+    property real pressedRatio: 0.96
+    property real horizontalPadding: Utils.s(14)
+    property real verticalPadding: Utils.s(7)
+
+    property color textColor: primary ? Colors.on_primary : flat ? Colors.primary : Colors.on_surface
+    property color rippleColor: textColor
 
     signal leftClicked
     signal rightClicked
     signal middleClicked
 
-    color: Qt.alpha(rippleColor, marea.containsMouse ? hoverAlpha : 0.0)
-    radius: height / 2
+    implicitWidth: content.implicitWidth + 2 * horizontalPadding
+    implicitHeight: content.implicitHeight + 2 * verticalPadding
 
-    implicitWidth: iconItem.implicitWidth + Utils.s(fontSize) // horizontal padding
-    implicitHeight: iconItem.implicitHeight + Utils.s(8)
+    radius: Utils.s(Tokens.radius.normal) //qmllint disable missing-property
+    color: primary ? Colors.primary : flat ? "transparent" : Qt.alpha(Colors.surface_container_highest, Tokens.targetOpacity)
+    opacity: enabled ? 1 : 0.4
+    scale: marea.pressed ? pressedRatio : 1
+
+    Behavior on color {
+        Tint {}
+    }
+
+    Behavior on opacity {
+        Fade {}
+    }
+
+    Behavior on scale {
+        Settle {
+            duration: Motion.outMs
+        }
+    }
 
     Ripple {
         id: ripple
 
+        hovered: marea.containsMouse
         rippleColor: root.rippleColor
     }
 
-    SText {
-        id: iconItem
+    Row {
+        id: content
 
         anchors.centerIn: parent
-        text: root.text
-        font.weight: root.fontWeight
-        color: root.textColor
-        size: marea.pressed ? root.fontSize * root.pressedRatio : root.fontSize
+        spacing: Utils.s(6)
 
-        Behavior on size {
-            Settle {
-                duration: Motion.outMs
-            }
+        TextIcon {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.icon !== ""
+            text: root.icon
+            color: root.textColor
+        }
+
+        SText {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.text !== ""
+            text: root.text
+            size: root.fontSize
+            color: root.textColor
         }
     }
 
@@ -63,9 +90,5 @@ Rectangle {
         onLeftClicked: root.leftClicked()
         onRightClicked: root.rightClicked()
         onMiddleClicked: root.middleClicked()
-    }
-
-    Behavior on color {
-        Tint {}
     }
 }

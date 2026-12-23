@@ -180,6 +180,14 @@ Singleton {
         return "";
     }
 
+    function getDeviceFail(dev: BluetoothDevice): bool {
+        if (!dev)
+            return "";
+        if (dev === pairFailed || dev === connectFailed)
+            return true;
+        return false;
+    }
+
     onAdapterScanningChanged: {
         if (adapterScanning && scanRequests === 0)
             stopSearch();

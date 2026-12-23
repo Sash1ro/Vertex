@@ -92,15 +92,11 @@ Rectangle {
                         Settle {}
                     }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: height / 2
-                        color: Colors.on_surface
-                        opacity: segArea.containsMouse && !seg.selected ? 0.08 : 0
+                    Ripple {
+                        id: ripple
 
-                        Behavior on opacity {
-                            Fade {}
-                        }
+                        radius: height / 2
+                        hovered: segArea.containsMouse
                     }
 
                     Row {
@@ -146,6 +142,10 @@ Rectangle {
 
                         anchors.fill: parent
                         onLeftClicked: root.leftClicked(seg.modelData.value)
+
+                        onPressed: mouse => ripple.trigger(mouse.x, mouse.y)
+                        onReleased: ripple.release()
+                        onCanceled: ripple.release()
                     }
                 }
             }

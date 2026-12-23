@@ -88,11 +88,27 @@ Item {
         const idx = Math.max(0, Math.min(values.length - 1, isNaN(raw) ? 0 : raw));
         grid.currentIndex = idx;
         grid.positionViewAtIndex(idx, GridView.Center);
-        Qt.callLater(grid.retargetIndicator);
+        indicatorTimer.restart();
     }
 
-    onValuesChanged: Qt.callLater(selectInitial)
+    onValuesChanged: initialTimer.restart()
     Component.onCompleted: selectInitial()
+
+    Timer {
+        id: initialTimer
+
+        interval: 0
+        repeat: false
+        onTriggered: root.selectInitial()
+    }
+
+    Timer {
+        id: indicatorTimer
+
+        interval: 0
+        repeat: false
+        onTriggered: grid.retargetIndicator()
+    }
 
     GridView {
         id: grid
@@ -128,7 +144,7 @@ Item {
             }
         }
 
-        onCurrentIndexChanged: Qt.callLater(retargetIndicator)
+        onCurrentIndexChanged: indicatorTimer.restart()
 
         StretchBar2D {
             id: selectionIndicator

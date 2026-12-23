@@ -15,13 +15,21 @@ Rectangle {
     property string status: ""
     property bool connected: false
     property bool busy: false
+    property bool failed: false
 
     signal clicked
 
     width: ListView.view ? ListView.view.width : implicitWidth
     implicitHeight: row.implicitHeight + Utils.s(10)
     radius: Utils.s(Tokens.radius.small) //qmllint disable missing-property
-    color: Qt.alpha(Colors.on_surface_variant, area.containsMouse ? 0.12 : 0)
+    color: Colors.transparent
+
+    Ripple {
+        id: ripple
+
+        radius: root.radius
+        hovered: area.containsMouse
+    }
 
     Behavior on color {
         Tint {}
@@ -32,6 +40,10 @@ Rectangle {
 
         anchors.fill: parent
         onLeftClicked: root.clicked()
+
+        onPressed: mouse => ripple.trigger(mouse.x, mouse.y)
+        onReleased: ripple.release()
+        onCanceled: ripple.release()
     }
 
     RowLayout {
@@ -80,42 +92,20 @@ Rectangle {
             implicitWidth: checkIcon.implicitWidth
             implicitHeight: checkIcon.implicitHeight
 
-            TextIcon {
-                id: spinner
-
+            LoadingSpinner {
                 anchors.centerIn: parent
-                text: "progress_activity"
-                color: Colors.primary
                 opacity: root.busy ? 1 : 0
                 visible: opacity > 0
-                scale: opacity > 0 ? 1 : 0.4
-                renderType: Text.CurveRendering
-
-                Behavior on opacity {
-                    Fade {}
-                }
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: 350
-                        easing.type: Easing.OutBack
-                    }
-                }
-
-                Loading {
-                    target: spinner
-                    running: root.busy
-                    circular: true
-                }
+                running: root.busy
             }
-
+ 
             TextIcon {
                 id: checkIcon
 
-                readonly property bool active: root.connected && !root.busy
+                readonly property bool active: (root.connected || root.failed) && !root.busy
 
                 anchors.centerIn: parent
-                text: "check"
+                text: !root.connected ? "exclamation" : "check"
                 color: Colors.primary
                 opacity: active ? 1 : 0
                 scale: active ? 1 : 0.4
@@ -141,40 +131,10 @@ Rectangle {
                     }
                 }
 
-                SequentialAnimation {
+                Jiggle {
                     id: jiggle
 
-                    PauseAnimation {
-                        duration: 120
-                    }
-                    RotationAnimator {
-                        target: checkIcon
-                        from: 0
-                        to: 20
-                        duration: 110
-                        easing.type: Easing.OutQuad
-                    }
-                    RotationAnimator {
-                        target: checkIcon
-                        from: 20
-                        to: -14
-                        duration: 150
-                        easing.type: Easing.InOutSine
-                    }
-                    RotationAnimator {
-                        target: checkIcon
-                        from: -14
-                        to: 7
-                        duration: 140
-                        easing.type: Easing.InOutSine
-                    }
-                    RotationAnimator {
-                        target: checkIcon
-                        from: 7
-                        to: 0
-                        duration: 160
-                        easing.type: Easing.OutQuad
-                    }
+                    target: checkIcon
                 }
             }
         }

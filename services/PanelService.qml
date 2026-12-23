@@ -9,51 +9,62 @@ Singleton {
 
     property bool open: false
     property int current: PopupId.None
-    property ShellScreen screen: null
     property string screenName: ""
     property var payload: null
-    property var popups: ({})
 
-    signal shown
+    property int closeGuardMs: 250
+    property int lastClosedId: PopupId.None
+    property string lastClosedScreen: ""
+    property var lastClosedPayload: null
+    property real lastClosedAt: 0
 
-    function registerPopup(id: int, popup: Item): void {
-        const next = Object.assign({}, root.popups);
-        next[id] = popup;
-        root.popups = next;
-    }
-
-    function unregisterPopup(id: int, popup: Item): void {
-        if (root.popups[id] !== popup)
-            return;
-        const next = Object.assign({}, root.popups);
-        delete next[id];
-        root.popups = next;
-        if (root.current === id)
-            root.close();
+    function samePayload(a, b): bool {
+        const x = a ?? null;
+        const y = b ?? null;
+        if (x === y)
+            return true;
+        try {
+            return JSON.stringify(x) === JSON.stringify(y);
+        } catch (e) {
+            return false;
+        }
     }
 
     function show(id: int, screen: ShellScreen, data): void {
-        current = id;
-        root.screen = screen ?? null;
-        screenName = screen?.name ?? "";
-        payload = data ?? null;
-        open = true;
-        shown();
+        root.current = id;
+        root.screenName = screen?.name ?? "";
+        root.payload = data ?? null;
+        root.open = true;
     }
 
     function toggle(id: int, screen: ShellScreen, data): void {
-        if (open && current === id && screenName === (screen?.name ?? "") && data === payload)
-            close();
-        else
-            show(id, screen, data);
+        const name = screen?.name ?? "";
+
+        if (root.open && root.current === id && root.screenName === name && root.samePayload(data, root.payload)) {
+            root.close();
+            return;
+        }
+
+        if (!root.open && root.lastClosedId === id && root.lastClosedScreen === name && root.samePayload(data, root.lastClosedPayload) && Date.now() - root.lastClosedAt < root.closeGuardMs) {
+            root.lastClosedAt = 0;
+            return;
+        }
+
+        root.show(id, screen, data);
     }
 
     function close(): void {
-        open = false;
-        current = PopupId.None;
+        root.open = false;
+        root.current = PopupId.None;
     }
 
     function requestClose(): void {
-        close();
+        if (!root.open)
+            return;
+        root.lastClosedId = root.current;
+        root.lastClosedScreen = root.screenName;
+        root.lastClosedPayload = root.payload;
+        root.lastClosedAt = Date.now();
+        root.close();
     }
 }

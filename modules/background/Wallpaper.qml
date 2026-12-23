@@ -4,9 +4,9 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.animations
-import qs.services
 import qs.components
 import qs.config
+import qs.services
 
 Scope {
     Variants {
@@ -14,7 +14,7 @@ Scope {
 
         model: Quickshell.screens
 
-        delegate: PanelWindow {
+        delegate: ShellSurface {
             id: root
 
             required property ShellScreen modelData
@@ -22,15 +22,11 @@ Scope {
             property real tintAmount: tinted ? 0.8 : 0
             property int transition: Cache.theme.wallpaper.transition
 
-            Behavior on tintAmount {
-                Settle {}
-            }
-
             screen: modelData
             color: Colors.surface
             aboveWindows: false
             WlrLayershell.layer: WlrLayer.Background
-            WlrLayershell.namespace: "quickshell-background"
+            name: "background"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
 
@@ -39,6 +35,10 @@ Scope {
                 right: true
                 bottom: true
                 top: true
+            }
+
+            Behavior on tintAmount {
+                Settle {}
             }
 
             Loader {

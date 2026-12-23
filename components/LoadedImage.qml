@@ -46,29 +46,57 @@ Item {
     readonly property bool _useLayer: _useMask || _useBlur || _useTint
     readonly property bool _hasValidSize: sourceSize.width > 0 && sourceSize.height > 0
     readonly property bool _showPlaceholder: active && (_frontSource === "" || status === Image.Error)
-    property string _frontSource: ""
-    property string _backSource: ""
+    readonly property string _frontSource: _front === 0 ? _srcA : _srcB
+    property string _srcA: ""
+    property string _srcB: ""
+    property int _front: 0
     property bool _armed: false
 
-    function _onFrontUpdated(imgStatus: int, imgOpacity: real): void {
-        if (imgStatus === Image.Error || (imgStatus === Image.Null && _frontSource === "") || (imgStatus === Image.Ready && imgOpacity >= 1))
-            _backSource = "";
+    function _setSlot(slot: int, src: string): void {
+        if (slot === 0) {
+            _srcA = "";
+            _srcA = src;
+        } else {
+            _srcB = "";
+            _srcB = src;
+        }
+    }
+
+    function _show(src: string): void {
+        const other = 1 - _front;
+
+        if (!crossfade || src === "") {
+            _setSlot(other, "");
+            _setSlot(_front, src);
+            return;
+        }
+
+        if ((other === 0 ? _srcA : _srcB) !== "") {
+            _setSlot(_front, src);
+            return;
+        }
+
+        _front = other;
+        _setSlot(other, src);
+    }
+
+    function _slotUpdated(slot: int, imgStatus: int, imgOpacity: real): void {
+        if (slot !== _front)
+            return;
+        if (imgStatus === Image.Error || (imgStatus === Image.Ready && imgOpacity >= 1))
+            _setSlot(1 - slot, "");
     }
 
     implicitWidth: height
 
     Component.onCompleted: {
-        _frontSource = source;
+        _srcA = source;
         _armed = true;
     }
 
     onSourceChanged: {
-        if (!_armed) {
-            _frontSource = source;
-            return;
-        }
-        _backSource = (crossfade && source !== "") ? _frontSource : "";
-        _frontSource = source;
+        if (_armed)
+            _show(source);
     }
 
     Rectangle {
@@ -99,10 +127,13 @@ Item {
         sourceComponent: Item {
             id: stack
 
-            readonly property int status: frontLoader.item ? frontLoader.item.status : Image.Null //qmllint disable missing-property
-            readonly property real progress: frontLoader.item ? frontLoader.item.progress : 0 //qmllint disable missing-property
-            readonly property int frames: frontLoader.item ? frontLoader.item.frames : 1 //qmllint disable missing-property
-            readonly property bool ready: status === Image.Ready || (backLoader.item ? backLoader.item.status === Image.Ready : false) //qmllint disable missing-property
+            readonly property Item frontItem: root._front === 0 ? slotA.item : slotB.item
+            readonly property Item backItem: root._front === 0 ? slotB.item : slotA.item
+
+            readonly property int status: frontItem ? frontItem.status : Image.Null //qmllint disable missing-property
+            readonly property real progress: frontItem ? frontItem.progress : 0 //qmllint disable missing-property
+            readonly property int frames: frontItem ? frontItem.frames : 1 //qmllint disable missing-property
+            readonly property bool ready: status === Image.Ready || (backItem ? backItem.status === Image.Ready : false) //qmllint disable missing-property
 
             anchors.fill: parent
             layer.enabled: root._useLayer
@@ -110,18 +141,29 @@ Item {
             layer.effect: root._useLayer ? fx : null
 
             Loader {
-                id: backLoader
+                id: slotA
 
                 anchors.fill: parent
-                active: root.crossfade && root._backSource !== "" && root._hasValidSize
-                sourceComponent: backComponent
+                z: root._front === 0 ? 1 : 0
+                active: root._srcA !== ""
+                sourceComponent: root.animated ? animComponent : stillComponent
+                onLoaded: {
+                    item.slot = 0; //qmllint disable missing-property
+                    item.src = root._srcA; //qmllint disable missing-property
+                }
             }
 
             Loader {
-                id: frontLoader
+                id: slotB
 
                 anchors.fill: parent
+                z: root._front === 1 ? 1 : 0
+                active: root._srcB !== ""
                 sourceComponent: root.animated ? animComponent : stillComponent
+                onLoaded: {
+                    item.slot = 1; //qmllint disable missing-property
+                    item.src = root._srcB; //qmllint disable missing-property
+                }
             }
         }
 
@@ -133,36 +175,24 @@ Item {
     }
 
     Component {
-        id: backComponent
-
-        Image {
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: root.cache
-            source: root._hasValidSize ? root._backSource : ""
-            sourceSize: root.sourceSize
-            scale: root.contentScale
-            transformOrigin: Item.Center
-        }
-    }
-
-    Component {
         id: stillComponent
 
         Image {
+            property int slot: -1
+            property string src: ""
             readonly property int frames: 1
 
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: root.cache
-            source: root._hasValidSize ? root._frontSource : ""
+            source: root._hasValidSize ? src : ""
             sourceSize: root.sourceSize
             transformOrigin: Item.Center
             scale: root.contentScale
             opacity: status === Image.Ready ? 1 : 0
 
-            onStatusChanged: root._onFrontUpdated(status, opacity)
-            onOpacityChanged: root._onFrontUpdated(status, opacity)
+            onStatusChanged: root._slotUpdated(slot, status, opacity)
+            onOpacityChanged: root._slotUpdated(slot, status, opacity)
 
             Behavior on opacity {
                 Fade {}
@@ -177,12 +207,14 @@ Item {
         id: animComponent
 
         AnimatedImage {
+            property int slot: -1
+            property string src: ""
             readonly property int frames: frameCount
 
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: root.cache
-            source: root._hasValidSize ? root._frontSource : ""
+            source: root._hasValidSize ? src : ""
             sourceSize: root.sourceSize
             transformOrigin: Item.Center
             scale: root.contentScale
@@ -192,8 +224,8 @@ Item {
             playing: root.playing
             currentFrame: root.currentFrame
 
-            onStatusChanged: root._onFrontUpdated(status, opacity)
-            onOpacityChanged: root._onFrontUpdated(status, opacity)
+            onStatusChanged: root._slotUpdated(slot, status, opacity)
+            onOpacityChanged: root._slotUpdated(slot, status, opacity)
 
             Behavior on opacity {
                 Fade {}

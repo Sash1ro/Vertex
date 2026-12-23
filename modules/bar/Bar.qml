@@ -9,6 +9,7 @@ import qs.config
 import qs.enums
 import qs.services
 import "./widgets"
+import "./popups"
 
 Variants {
     model: Quickshell.screens
@@ -73,7 +74,7 @@ Variants {
                 id: hover
             }
 
-            BarPopup {
+            BarPopups {
                 targetScreen: scope.modelData
                 bar: barWindow
             }

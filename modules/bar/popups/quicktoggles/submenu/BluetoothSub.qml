@@ -10,7 +10,7 @@ ConnectivityMenu {
     title: "Bluetooth"
     service: Bluetooth
     powered: Bluetooth.adapterEnabled
-    scanning: Bluetooth.adapterScanning
+    scanning: false //full scan all time
 
     offIcon: "bluetooth_disabled"
     offText: "Bluetooth disabled"
@@ -36,7 +36,7 @@ ConnectivityMenu {
         status: Bluetooth.getDeviceStatus(modelData)
         connected: modelData.connected
         busy: Bluetooth.deviceBusy(modelData)
-
+        failed: Bluetooth.getDeviceFail(modelData)
         onClicked: Bluetooth.toggleDevice(row.modelData)
     }
 }

@@ -136,7 +136,7 @@ PopupContent {
                     status: Network.wifiEnabled ? (Network.currentWifiNetwork?.name ?? "Not connected") : "Off"
                     hasMenu: true
                     menuId: "wifi"
-                    action: () => Network.toggleWifi()
+                    onLeftClicked: () => Network.toggleWifi()
 
                     Timer {
                         interval: 450
@@ -151,7 +151,7 @@ PopupContent {
                     name: "Bluetooth"
                     icon: Bluetooth.getBluetoothIcon()
                     enable: Bluetooth.adapterEnabled
-                    action: () => Bluetooth.toggleBluetooth()
+                    onLeftClicked: () => Bluetooth.toggleBluetooth()
                     status: enable ? "On" : "Off"
                     hasMenu: true
                     menuId: "bluetooth"
@@ -161,13 +161,14 @@ PopupContent {
                     name: "Do not disturb"
                     icon: "do_not_disturb_on"
                     status: enable ? "On" : "Off"
+                    onLeftClicked: enable = !enable
                 }
 
                 Tile {
                     name: "NightLight"
                     icon: "bedtime"
                     enable: NightLight.active
-                    action: () => NightLight.toggle()
+                    onLeftClicked: () => NightLight.toggle()
                     status: enable ? "On" : "Off"
                 }
             }
@@ -233,7 +234,8 @@ PopupContent {
 
                 Binding on value {
                     value: Audio.volume
-                    when: !volumeSlider.pressed
+                    when: !volumeSlider.interacting
+                    restoreMode: Binding.RestoreNone
                 }
             }
 
@@ -254,7 +256,8 @@ PopupContent {
 
                 Binding on value {
                     value: Audio.micVolume
-                    when: !micSlider.pressed
+                    when: !micSlider.interacting
+                    restoreMode: Binding.RestoreNone
                 }
             }
         }
@@ -410,7 +413,6 @@ PopupContent {
         property bool enable: false
         property bool hasMenu: false
         property string menuId: ""
-        property var action: () => enable = !enable
 
         readonly property bool menuOpen: hasMenu && root.activeMenu === menuId
         readonly property string tooltipText: {
@@ -421,6 +423,9 @@ PopupContent {
                 t += "\nRight-click for options";
             return t;
         }
+
+        signal leftClicked
+        signal rightClicked
 
         Layout.fillWidth: true
         implicitHeight: Utils.s(52)
@@ -451,11 +456,13 @@ PopupContent {
                     root.hoveredTile = null;
             }
 
-            onLeftClicked: tile.action()
+            onLeftClicked: tile.leftClicked()
 
             onRightClicked: {
                 if (tile.hasMenu)
                     root.toggleMenu(tile.menuId);
+                else
+                    tile.rightClicked();
             }
 
             onPressed: mouse => ripple.trigger(mouse.x, mouse.y)

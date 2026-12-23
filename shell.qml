@@ -9,6 +9,7 @@ import qs.services
 import qs.modules.background
 import qs.modules.bar
 import qs.modules.panels
+import qs.modules.polkit
 import qs.modules.windows
 import qs.modules.panels.quicklaunch
 
@@ -20,13 +21,15 @@ ShellRoot {
     }
 
     Wallpaper {}
-
-    WallpaperSwitcher {}
-    QuickLaunch {}
-    ShellPopupHost {}
-
     Bar {}
+    ShellPanelHost {
+        WallpaperSwitcher {}
+        QuickLaunch {}
+    }
 
+    PolkitWindow {}
+
+    //Floating windows
     Loader {
         active: GlobalState.settings
         sourceComponent: Settings {}
