@@ -91,6 +91,7 @@ BarWidget {
         SText {
             id: appTitleT
 
+            visible: root.shownAppTitle !== ""
             text: root.shownAppTitle
             alt: true
             Layout.maximumWidth: Utils.s(Tokens.maxTextSize)

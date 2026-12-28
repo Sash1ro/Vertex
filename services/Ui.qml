@@ -22,12 +22,12 @@ Singleton {
         if (_initialized || !depsReady)
             return;
         _initialized = true;
-        if (Cache.theme.useWallColor)
+        if (Cache.theme.useWallColor)  //qmllint disable missing-property
             loadSourceColors();
     }
 
     function loadSourceColors(): void {
-        _sourceColorsWallpaper = String(Cache.theme.wallpaper.path);
+        _sourceColorsWallpaper = String(Cache.theme.wallpaper.path);  //qmllint disable missing-property
         sourceColors = [];
         _sourceColorsTmp = [];
         if (!sourceColorsProcess.running)
@@ -35,7 +35,7 @@ Singleton {
     }
 
     function setSourceColorIndex(index: int): void {
-        Cache.theme.sourceColorIndex = index;
+        Cache.theme.sourceColorIndex = index;  //qmllint disable missing-property
         Cache.save().then(() => root.updateTheme()).catch(err => Logger.error(root.cat, "Theme update failed:", err));
     }
 
@@ -49,7 +49,7 @@ Singleton {
         const bg = Colors.background;
         const linear = value => value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
         const luminance = 0.2126 * linear(bg.r) + 0.7152 * linear(bg.g) + 0.0722 * linear(bg.b);
-        const scheme = Cache.theme.mode === Matugen.Light ? "prefer-light" : Cache.theme.mode === Matugen.Dark ? "prefer-dark" : luminance > 0.5 ? "prefer-light" : "prefer-dark";
+        const scheme = Cache.theme.mode === Matugen.Light ? "prefer-light" : Cache.theme.mode === Matugen.Dark ? "prefer-dark" : luminance > 0.5 ? "prefer-light" : "prefer-dark";  //qmllint disable missing-property
         gtkColorScheme.exec(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme]);
     }
 
@@ -66,7 +66,6 @@ Singleton {
             if (Cache.theme.useWallColor)
                 matugen.exec(["matugen", "image", Cache.theme.wallpaper.path, "-m", Matugen.toString(Cache.theme.mode), "--source-color-index", `${Cache.theme.sourceColorIndex}`, "--type", Matugen.typeToString(Cache.theme.schemeType), "--config", Quickshell.env("HOME") + "/.config/matugen/config.toml"]);
             else
-                //qmllint disable missing-property
                 matugen.exec(["matugen", "color", "hex", Cache.theme.customColor, "-m", Matugen.toString(Cache.theme.mode), "--type", Matugen.typeToString(Cache.theme.schemeType), "--config", Quickshell.env("HOME") + "/.config/matugen/config.toml"]);
         });
     }

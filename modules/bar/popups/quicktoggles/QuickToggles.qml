@@ -107,6 +107,8 @@ PopupContent {
                 iconSize: Tokens.iconSize.normal //qmllint disable missing-property
                 iconColor: Colors.on_surface_variant
                 rippleColor: Colors.on_surface_variant
+
+                onLeftClicked: GlobalState.power = true
             }
         }
 

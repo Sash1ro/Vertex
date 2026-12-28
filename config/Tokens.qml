@@ -8,6 +8,7 @@ import qs.services
 Singleton {
     readonly property real targetOpacity: Cache.theme.surface.transparency ? Cache.theme.surface.alpha : 1 //qmllint disable missing-property
     readonly property real realBarSpace: Math.ceil(Utils.s(Cache.bar.height) + Cache.bar.margins) //qmllint disable missing-property
+    readonly property real innerBarSpace: Math.ceil(Utils.s(Cache.bar.height)) //qmllint disable missing-property
     readonly property real altOpacity: 0.7
     readonly property real maxTextSize: 200
     readonly property real maxAltTextSize: 160

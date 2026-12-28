@@ -4,14 +4,14 @@
 
 import QtQuick
 import Quickshell
-import qs.components
 import qs.services
 import qs.modules.background
 import qs.modules.bar
 import qs.modules.panels
 import qs.modules.polkit
+import qs.modules.power
+import qs.modules.wifi
 import qs.modules.windows
-import qs.modules.panels.quicklaunch
 
 ShellRoot {
     id: shell
@@ -21,13 +21,12 @@ ShellRoot {
     }
 
     Wallpaper {}
-    Bar {}
-    ShellPanelHost {
-        WallpaperSwitcher {}
-        QuickLaunch {}
-    }
+    BarsHost {}
 
-    PolkitWindow {}
+    ShellPanelHost {} //Shell Panels
+    PolkitWindow {} //Polkit popup
+    PowerWindow {} //Power menu
+    WifiPrompt {}
 
     //Floating windows
     Loader {

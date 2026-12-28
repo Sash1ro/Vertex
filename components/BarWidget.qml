@@ -17,7 +17,7 @@ Item {
     signal released
 
     anchors.verticalCenter: parent.verticalCenter
-    implicitHeight: Math.round(Tokens.realBarSpace - Utils.s(Tokens.spacing.medium)) //qmllint disable missing-property
+    implicitHeight: Math.round(Tokens.innerBarSpace - Utils.s(Tokens.spacing.medium)) //qmllint disable missing-property
 
     onPressed: (x, y) => ripple.trigger(x, y)
     onReleased: ripple.release()

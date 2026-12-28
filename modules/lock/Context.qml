@@ -7,11 +7,10 @@ import Quickshell.Services.Pam
 
 Scope {
     id: root
+
     property bool unlocking: false
     property bool showFail: false
     property string currentText: ""
-
-    onCurrentTextChanged: showFail = false
 
     signal pamSuccess
     signal unlocked
@@ -25,8 +24,11 @@ Scope {
         pam.start();
     }
 
+    onCurrentTextChanged: showFail = false
+
     PamContext {
         id: pam
+
         configDirectory: "pam"
         config: "password.conf"
 

@@ -36,9 +36,9 @@ ConnectivityMenu {
 
         onClicked: {
             if (row.modelData.connected)
-                row.modelData.disconnect();
+                Network.disconnectWifi(modelData);
             else
-                row.modelData.connect();
+                Network.connectWifi(modelData);
         }
     }
 }

@@ -10,4 +10,8 @@ Singleton {
         Left,
         Right
     }
+    enum Type {
+        Full,
+        Island
+    }
 }

@@ -74,7 +74,7 @@ ShellSurface {
             return;
         }
         targetX = Math.round(Math.max(edgeMargin, Math.min(screen.width - targetW - edgeMargin, anchorCenterX - targetW * 0.5)));
-        targetY = Math.round(bar.position === BarPosition.Bottom ? screen.height - (Tokens.realBarSpace + gap) - targetH : Tokens.realBarSpace + gap); //qmllint disable missing-property
+        targetY = Math.round(bar.position === Bar.Bottom ? screen.height - (Tokens.realBarSpace + gap) - targetH : Tokens.realBarSpace + gap); //qmllint disable missing-property
     }
 
     function beginSwitch(): void {
@@ -277,7 +277,7 @@ ShellSurface {
                 id: musicSlot
 
                 slotId: PopupId.Music
-                sourceComponent: MiniPlayer {}
+                sourceComponent: MiniPlayerPopup {}
             }
 
             Slot {
@@ -298,7 +298,7 @@ ShellSurface {
                 id: lyricsSlot
 
                 slotId: PopupId.Lyrics
-                sourceComponent: LyricsPlayer {}
+                sourceComponent: LyricsPlayerPopup {}
             }
         }
 

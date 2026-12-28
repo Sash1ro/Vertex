@@ -33,6 +33,15 @@ Singleton {
 
     readonly property string currentWifiIcon: wifiEnabled && currentWifiNetwork ? wifiIcon(currentWifiNetwork.signalStrength, false) : "signal_wifi_off"
 
+    property WifiNetwork pendingNetwork: null
+    property bool authActive: false
+    property string authSsid: ""
+    property bool authBusy: false
+    property string authError: ""
+
+    signal connected(string ssid)
+    signal failed(string ssid, string reason)
+
     function acquireScan(): void {
         scanRequests++;
         startSearch();
@@ -77,6 +86,11 @@ Singleton {
         return s !== undefined && s !== WifiSecurityType.Open && s !== WifiSecurityType.Unknown;
     }
 
+    function acceptsPsk(net: WifiNetwork): bool {
+        const s = net?.security;
+        return s === WifiSecurityType.WpaPsk || s === WifiSecurityType.Wpa2Psk || s === WifiSecurityType.Sae;
+    }
+
     function signalBars(strength: real): int {
         return strength > 0.8 ? 4 : strength > 0.55 ? 3 : strength > 0.3 ? 2 : strength > 0.05 ? 1 : 0;
     }
@@ -107,16 +121,103 @@ Singleton {
         Networking.wifiEnabled = state;
     }
 
+    function connectWifi(net: WifiNetwork): void {
+        if (!net || net.connected || net.stateChanging)
+            return;
+
+        pendingNetwork = net;
+        authSsid = net.name;
+
+        if (net.known || !isSecure(net))
+            net.connect();
+        else if (acceptsPsk(net))
+            openAuth("");
+        else
+            net.connect();
+    }
+
+    function disconnectWifi(net: WifiNetwork): void {
+        net?.disconnect();
+    }
+
+    function forgetWifi(net: WifiNetwork): void {
+        net?.forget();
+    }
+
+    function submitPassword(password: string): void {
+        if (!authActive || authBusy || !pendingNetwork)
+            return;
+
+        authError = "";
+
+        authBusy = true;
+        pendingNetwork.connectWithPsk(password);
+    }
+
+    function cancelAuth(): void {
+        if (authBusy && pendingNetwork?.stateChanging)
+            pendingNetwork.disconnect();
+        closeAuth();
+        pendingNetwork = null;
+    }
+
+    function openAuth(error: string): void {
+        authBusy = false;
+        authError = error;
+        authActive = true;
+    }
+
+    function closeAuth(): void {
+        authActive = false;
+        authBusy = false;
+        authError = "";
+    }
+
     onWifiEnabledChanged: {
         if (wifiEnabled && scanRequests > 0)
             startSearch();
-        else if (!wifiEnabled)
+        else if (!wifiEnabled) {
             stopSearch();
+            cancelAuth();
+        }
     }
 
     onCurrentWifiDeviceChanged: {
         if (currentWifiDevice && scanRequests > 0)
             startSearch();
+    }
+
+    onPendingNetworkChanged: {
+        if (!pendingNetwork && authActive)
+            closeAuth();
+    }
+
+    Connections {
+        function onConnectionFailed(reason: int): void {
+            const net = root.pendingNetwork;
+            const sentPsk = root.authBusy;
+            const badSecret = reason === ConnectionFailReason.NoSecrets || (sentPsk && reason === ConnectionFailReason.WifiAuthTimeout);
+
+            if (badSecret && root.acceptsPsk(net)) {
+                root.openAuth(sentPsk ? qsTr("Wrong password, try again") : qsTr("A password is needed"));
+                return;
+            }
+
+            root.closeAuth();
+            root.failed(net?.name ?? root.authSsid, ConnectionFailReason.toString(reason));
+            root.pendingNetwork = null;
+        }
+
+        function onStateChanged(): void {
+            if (!root.pendingNetwork?.connected)
+                return;
+            const ssid = root.pendingNetwork.name;
+            root.closeAuth();
+            root.pendingNetwork = null;
+            root.connected(ssid);
+        }
+
+        target: root.pendingNetwork
     }
 
     Binding {

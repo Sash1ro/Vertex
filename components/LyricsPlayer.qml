@@ -1,28 +1,30 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import qs.components
 import qs.services
-import "./shared"
 
 MediaBase {
     id: root
 
+    property string cavaOwner: "lyrics-player"
+
     function syncCava(): void {
-        Cava.setActive("lyrics-popup", root.isCurrent && PopupService.open);
+        Cava.setActive(root.cavaOwner, root.active && root.visible);
     }
 
     pageWidth: Utils.s(450)
     Component.onCompleted: syncCava()
-    onIsCurrentChanged: syncCava()
+    onActiveChanged: syncCava()
+    onVisibleChanged: syncCava()
+    Component.onDestruction: Cava.setActive(root.cavaOwner, false)
 
     pageDelegate: PlayerPage {
         id: page
 
-        readonly property bool wantsLyrics: popupCurrent && isCurrentPage
+        readonly property bool wantsLyrics: page.active && isCurrentPage
         readonly property string trackKey: songTitle + "|" + songArtist
 
-        popupCurrent: root.isCurrent
+        active: root.active
         currentIndex: root.currentIndex
         pageWidth: root.pageWidth
         showThumbnail: true
@@ -57,13 +59,5 @@ MediaBase {
             width: 30
             position: "center"
         }
-    }
-
-    Connections {
-        function onOpenChanged(): void {
-            root.syncCava();
-        }
-
-        target: PopupService
     }
 }

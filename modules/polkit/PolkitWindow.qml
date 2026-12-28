@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.components
 import qs.services
@@ -35,6 +36,10 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             exclusionMode: ExclusionMode.Ignore
 
+            mask: Region {
+                item: polkitContent
+            }
+
             anchors {
                 top: true
                 left: true
@@ -42,12 +47,16 @@ Scope {
                 bottom: true
             }
 
-            SMArea {
-                onClicked: Polkit.cancel()
+            HyprlandFocusGrab {
+                windows: [win]
+                active: root.loaded
+                onCleared: Polkit.cancel()
             }
 
             PolkitContent {
-                anchors.fill: parent
+                id: polkitContent
+
+                anchors.centerIn: parent
                 onClosed: {
                     if (!Polkit.active)
                         root.loaded = false;

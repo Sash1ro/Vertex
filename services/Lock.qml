@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.animations
 import qs.services
 import qs.modules.lock
 
@@ -33,15 +34,16 @@ Singleton {
                 context: lockContext //qmllint disable incompatible-type
                 targetScreen: lockSurface.screen
                 lockStatus: lockO.locked
+
+                onExitFinished: {
+                    lockContext.currentText = "";
+                    lockO.locked = false;
+                }
             }
         }
     }
 
     Context {
         id: lockContext
-
-        onUnlocked: {
-            lockO.locked = false;
-        }
     }
 }

@@ -133,6 +133,7 @@ Singleton {
             }
 
             property JsonObject bar: JsonObject {
+                property int type: Bar.Full
                 property real height: 38
                 property real margins: 0
                 property bool autohide: false

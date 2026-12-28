@@ -112,10 +112,10 @@ Scope {
                     readonly property bool alignRight: alignment === PanelPosition.Right || alignment === PanelPosition.TopRight || alignment === PanelPosition.BottomRight
                     readonly property bool alignTop: alignment === PanelPosition.Top || alignment === PanelPosition.TopLeft || alignment === PanelPosition.TopRight
                     readonly property bool alignBottom: alignment === PanelPosition.Bottom || alignment === PanelPosition.BottomLeft || alignment === PanelPosition.BottomRight
-                    readonly property real leftInset: barPosition === BarPosition.Left ? barSpace : 0
-                    readonly property real rightInset: barPosition === BarPosition.Right ? barSpace : 0
-                    readonly property real topInset: barPosition === BarPosition.Top ? barSpace : 0
-                    readonly property real bottomInset: barPosition === BarPosition.Bottom ? barSpace : 0
+                    readonly property real leftInset: barPosition === Bar.Left ? barSpace : 0
+                    readonly property real rightInset: barPosition === Bar.Right ? barSpace : 0
+                    readonly property real topInset: barPosition === Bar.Top ? barSpace : 0
+                    readonly property real bottomInset: barPosition === Bar.Bottom ? barSpace : 0
                     readonly property real minX: edgeMargin + leftInset
                     readonly property real maxX: screenW - popupW - edgeMargin - rightInset
                     readonly property real minY: edgeMargin + topInset

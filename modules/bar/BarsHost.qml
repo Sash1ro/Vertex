@@ -23,11 +23,13 @@ Variants {
             id: barWindow
 
             readonly property int position: GlobalState.barPosition
-            readonly property bool vertical: position === BarPosition.Left || position === BarPosition.Right
+            readonly property int type: Cache.bar.type //qmllint disable missing-property
+            readonly property real islandPadding: Utils.s(8)
+            readonly property bool vertical: position === Bar.Left || position === Bar.Right
             readonly property real barHeight: Utils.s(Cache.bar.height) //qmllint disable missing-property
             readonly property real shadowPad: 32
-            readonly property int dirX: position === BarPosition.Left ? 1 : position === BarPosition.Right ? -1 : 0
-            readonly property int dirY: position === BarPosition.Top ? 1 : position === BarPosition.Bottom ? -1 : 0
+            readonly property int dirX: position === Bar.Left ? 1 : position === Bar.Right ? -1 : 0
+            readonly property int dirY: position === Bar.Top ? 1 : position === Bar.Bottom ? -1 : 0
             readonly property real defSpacing: Utils.s(Tokens.spacing.medium) //qmllint disable missing-property
 
             //qmllint disable missing-property
@@ -35,6 +37,8 @@ Variants {
             //qmllint enable missing-property
 
             readonly property bool hidden: {
+                if (Lock.locked)
+                    return true;
                 if (hover.hovered || (PopupService.open && PopupService.screenName === barWindow.screen.name))
                     return false;
 
@@ -52,10 +56,10 @@ Variants {
 
             WlrLayershell.layer: WlrLayer.Overlay
             aboveWindows: true
-            anchors.left: vertical ? position === BarPosition.Left : true
-            anchors.right: vertical ? position === BarPosition.Right : true
-            anchors.top: vertical ? true : position === BarPosition.Top
-            anchors.bottom: vertical ? true : position === BarPosition.Bottom
+            anchors.left: vertical ? position === Bar.Left : true
+            anchors.right: vertical ? position === Bar.Right : true
+            anchors.top: vertical ? true : position === Bar.Top
+            anchors.bottom: vertical ? true : position === Bar.Bottom
 
             color: "transparent"
 
@@ -164,17 +168,17 @@ Variants {
                 height: barWindow.vertical ? parent.height : barWindow.barHeight
 
                 x: {
-                    if (barWindow.position === BarPosition.Left)
+                    if (barWindow.position === Bar.Left)
                         return barWindow.hidden ? -width + 5 : 0;
-                    if (barWindow.position === BarPosition.Right)
+                    if (barWindow.position === Bar.Right)
                         return barWindow.hidden ? parent.width - 5 : parent.width - width;
                     return 0;
                 }
 
                 y: {
-                    if (barWindow.position === BarPosition.Top)
+                    if (barWindow.position === Bar.Top)
                         return barWindow.hidden ? -height + 5 : 0;
-                    if (barWindow.position === BarPosition.Bottom)
+                    if (barWindow.position === Bar.Bottom)
                         return barWindow.hidden ? parent.height - 5 : parent.height - height;
                     return 0;
                 }
@@ -198,10 +202,37 @@ Variants {
 
                     anchors.fill: parent
                     color: Colors.getBg()
-                    radius: barWindow.flush ? 0 : Cache.bar.cornerRadius //qmllint disable missing-property
+                    radius: barWindow.flush && barWindow.type === Bar.Full ? 0 : Cache.bar.cornerRadius //qmllint disable missing-property
+                    visible: barWindow.type === Bar.Full
+                }
+
+                Repeater {
+                    model: barWindow.type === Bar.Island ? [leftLoader, centerLoader, rightLoader] : []
+
+                    Rectangle {
+                        required property Item modelData
+
+                        readonly property bool marginExposed: Cache.bar.margins > 0
+                        readonly property bool touchesTop: !barWindow.vertical && barWindow.position === Bar.Top
+                        readonly property bool touchesBottom: !barWindow.vertical && barWindow.position === Bar.Bottom
+                        readonly property bool touchesLeft: barWindow.vertical ? barWindow.position === Bar.Left : modelData === leftLoader
+                        readonly property bool touchesRight: barWindow.vertical ? barWindow.position === Bar.Right : modelData === rightLoader
+
+                        x: barWindow.vertical ? 0 : modelData.x - barWindow.islandPadding
+                        y: barWindow.vertical ? modelData.y - barWindow.islandPadding : 0
+                        width: barWindow.vertical ? content.width : modelData.width + barWindow.islandPadding * 2
+                        height: barWindow.vertical ? modelData.height + barWindow.islandPadding * 2 : content.height
+                        color: Colors.getBg()
+                        topLeftRadius: marginExposed || !(touchesTop || touchesLeft) ? Cache.bar.cornerRadius : 0 //qmllint disable missing-property
+                        topRightRadius: marginExposed || !(touchesTop || touchesRight) ? Cache.bar.cornerRadius : 0 //qmllint disable missing-property
+                        bottomLeftRadius: marginExposed || !(touchesBottom || touchesLeft) ? Cache.bar.cornerRadius : 0 //qmllint disable missing-property
+                        bottomRightRadius: marginExposed || !(touchesBottom || touchesRight) ? Cache.bar.cornerRadius : 0 //qmllint disable missing-property
+                    }
                 }
 
                 Loader {
+                    id: leftLoader
+
                     sourceComponent: barWindow.vertical ? leftColumn : leftRow
                     anchors.left: barWindow.vertical ? undefined : content.left
                     anchors.leftMargin: Utils.s(8)
@@ -212,11 +243,15 @@ Variants {
                 }
 
                 Loader {
+                    id: centerLoader
+
                     sourceComponent: barWindow.vertical ? centerColumn : centerRow
                     anchors.centerIn: content
                 }
 
                 Loader {
+                    id: rightLoader
+
                     sourceComponent: barWindow.vertical ? rightColumn : rightRow
                     anchors.right: barWindow.vertical ? undefined : content.right
                     anchors.rightMargin: Utils.s(8)

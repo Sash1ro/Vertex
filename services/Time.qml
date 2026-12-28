@@ -21,6 +21,7 @@ Singleton {
     readonly property string month: Utils.dateToString(clockDate, "MM")
     readonly property string year: Utils.dateToString(clockDate, "yy")
     readonly property string day: Utils.dateToString(clockDate, "dd")
+    readonly property string compDay: Utils.dateToString(clockDate, "ddd")
 
     SystemClock {
         id: clock

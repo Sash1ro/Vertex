@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -6,9 +7,27 @@ import Quickshell.Wayland
 import qs.animations
 import qs.components
 import qs.config
+import qs.enums
 import qs.services
 
 Scope {
+    id: scope
+
+    property string wallpaperPath: Cache.theme.wallpaper.path
+    property int configuredTransition: Cache.theme.wallpaper.transition
+    property int activeTransition: pickTransition()
+
+    readonly property var randomChoices: [WallpaperTransition.Fade, WallpaperTransition.Zoom, WallpaperTransition.Slide, WallpaperTransition.Wipe, WallpaperTransition.Blur, WallpaperTransition.Curtain, WallpaperTransition.SlideUp, WallpaperTransition.WipeDown, WallpaperTransition.Split, WallpaperTransition.Iris, WallpaperTransition.Diamond, WallpaperTransition.Diagonal, WallpaperTransition.Flip, WallpaperTransition.Drop, WallpaperTransition.Pop, WallpaperTransition.Exposure]
+
+    function pickTransition(): int {
+        if (configuredTransition !== WallpaperTransition.Random)
+            return configuredTransition;
+        return randomChoices[Math.floor(Math.random() * randomChoices.length)];
+    }
+
+    onWallpaperPathChanged: activeTransition = pickTransition()
+    onConfiguredTransitionChanged: activeTransition = pickTransition()
+
     Variants {
         id: main
 
@@ -20,7 +39,6 @@ Scope {
             required property ShellScreen modelData
             property bool tinted: Cache.theme.wallpaper.tinted
             property real tintAmount: tinted ? 0.8 : 0
-            property int transition: Cache.theme.wallpaper.transition
 
             screen: modelData
             color: Colors.surface
@@ -76,22 +94,10 @@ Scope {
             Item {
                 id: stage
 
-                property string path: Cache.theme.wallpaper.path
+                property string path: scope.wallpaperPath
                 property WallLayer front: layerA
                 property WallLayer back: layerB
                 property bool animating: false
-
-                anchors.fill: parent
-                clip: true
-
-                layer.enabled: root.tintAmount > 0
-                layer.effect: MultiEffect {
-                    colorization: root.tintAmount
-                    colorizationColor: Colors.primary
-                }
-
-                onPathChanged: load()
-                Component.onCompleted: load()
 
                 function load(): void {
                     if (!path)
@@ -117,7 +123,7 @@ Scope {
                     front = incoming;
                     back = outgoing;
                     animating = true;
-                    incoming.show();
+                    incoming.show(scope.activeTransition);
                 }
 
                 function done(): void {
@@ -126,11 +132,22 @@ Scope {
                     back.source = "";
                 }
 
+                anchors.fill: parent
+                clip: true
+
+                layer.enabled: root.tintAmount > 0
+                layer.effect: MultiEffect {
+                    colorization: root.tintAmount
+                    colorizationColor: Colors.primary
+                }
+
+                onPathChanged: load()
+                Component.onCompleted: load()
+
                 WallLayer {
                     id: layerA
 
                     targetSize: Qt.size(root.screen.width, root.screen.height)
-                    transition: root.transition
                     onLoaded: {
                         if (stage.back === layerA)
                             stage.reveal();
@@ -145,7 +162,6 @@ Scope {
                     id: layerB
 
                     targetSize: Qt.size(root.screen.width, root.screen.height)
-                    transition: root.transition
                     onLoaded: {
                         if (stage.back === layerB)
                             stage.reveal();

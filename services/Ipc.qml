@@ -14,6 +14,10 @@ Singleton {
             Lock.lock();
         }
 
+        function open(): void {
+            GlobalState.power = !GlobalState.power;
+        }
+
         function reload(): void {
             Quickshell.reload(false);
         }

@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
-import qs.services
-import qs.config
-import qs.components
+import Quickshell.Wayland
 import qs.animations
+import qs.components
+import qs.config
+import qs.services
 
 Item {
     id: root
@@ -16,49 +16,152 @@ Item {
     required property ShellScreen targetScreen
     required property bool lockStatus
 
-    function validate() {
-        root.context.currentText = box.text;
+    readonly property bool wallpaperReady: wallpaper.status === Image.Ready
+    property bool captureTimedOut: false
+    readonly property bool backdropReady: screencopy.hasContent || captureTimedOut
+    readonly property bool shown: wallpaperReady && backdropReady && !exiting
+
+    property bool inputReady: false
+    property bool exiting: false
+
+    signal exitFinished
+
+    function showInput() {
+        if (exiting || !shown)
+            return;
+        inputReady = true;
+        passwordInput.focusText();
+    }
+
+    function hideInput() {
+        inputReady = false;
+        passwordInput.text = "";
+        powerRow.cancel();
+        root.forceActiveFocus();
+    }
+
+    function submit() {
+        if (passwordInput.text.length === 0 || root.context.unlocking)
+            return;
+        root.context.currentText = passwordInput.text;
         root.context.unlock();
     }
 
-    Component.onCompleted: Qt.callLater(() => {
-        bg.scale = 1.2;
-        content.opacity = 1;
-    })
+    focus: true
 
-    HoverHandler {
-        id: hover
-    }
-
-    Loader {
-        active: Lock.locked
-        anchors.fill: parent
-
-        Image {
-            id: bg
-
-            source: Cache.theme.wallpaper.path  //qmllint disable missing-property
-            sourceSize: Qt.size(root.targetScreen.width, root.targetScreen.height)
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: false
+    Keys.onPressed: e => {
+        if (e.key === Qt.Key_Escape) {
+            if (root.inputReady)
+                root.hideInput();
+            e.accepted = true;
+            return;
+        }
+        if (!root.inputReady) {
+            root.showInput();
+            if (root.inputReady && e.text.length > 0 && e.text >= " ")
+                passwordInput.textInput.insert(passwordInput.textInput.cursorPosition, e.text);
+            e.accepted = true;
         }
     }
 
-    MultiEffect {
-        id: blurredBg
+    TapHandler {
+        onTapped: root.showInput()
+    }
+
+    Connections {
+        function onPamSuccess() {
+            root.inputReady = false;
+            root.exiting = true;
+            passwordInput.textInput.focus = false;
+            root.focus = false;
+            exitTimer.start();
+        }
+
+        function onShowFailChanged() {
+            if (root.context.showFail) {
+                passwordInput.text = "";
+                passwordInput.shake();
+                passwordInput.focusText();
+            }
+        }
+
+        target: root.context
+    }
+
+    Timer {
+        id: exitTimer
+
+        interval: 450
+        onTriggered: root.exitFinished()
+    }
+
+    Timer {
+        interval: 500
+        running: !screencopy.hasContent
+        onTriggered: root.captureTimedOut = true
+    }
+
+    Timer {
+        interval: 10000
+        running: root.inputReady && passwordInput.text.length === 0 && !root.context.unlocking
+        onTriggered: root.hideInput()
+    }
+
+    ScreencopyView {
+        id: screencopy
 
         anchors.fill: parent
-        source: bg
-        visible: Lock.locked && bg.status === Image.Ready
-        blurEnabled: visible
-        blur: 1
-        blurMax: 64
+        captureSource: root.targetScreen
+        live: false
+    }
+
+    Item {
+        id: wallLayer
+
+        anchors.fill: parent
+        opacity: root.shown ? 1 : 0
+        scale: root.shown ? 1.0 : 1.06
+        visible: opacity > 0
+
+        Behavior on opacity {
+            Fade {}
+        }
+        Behavior on scale {
+            Settle {}
+        }
+
+        Image {
+            id: wallpaper
+
+            anchors.fill: parent
+            source: Cache.theme.wallpaper.path //qmllint disable missing-property
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            visible: false
+        }
+
+        MultiEffect {
+            source: wallpaper
+            anchors.fill: wallpaper
+            autoPaddingEnabled: false
+
+            blurEnabled: true
+            blurMax: 64
+            blur: root.shown ? 1.0 : 0.0
+
+            Behavior on blur {
+                Settle {}
+            }
+        }
 
         Rectangle {
             anchors.fill: parent
-            color: "black"
-            opacity: 0.5
+            color: Colors.scrim
+            opacity: root.inputReady ? 0.55 : 0.35
+
+            Behavior on opacity {
+                Fade {}
+            }
         }
     }
 
@@ -66,191 +169,136 @@ Item {
         id: content
 
         anchors.fill: parent
-        opacity: 0
-        visible: hover.hovered
+        opacity: root.shown ? 1 : 0
+        visible: opacity > 0
 
-        onVisibleChanged: opacity = visible ? 1 : 0
+        transform: Translate {
+            y: root.shown ? 0 : Utils.s(24)
+
+            Behavior on y {
+                Reposition {}
+            }
+        }
 
         Behavior on opacity {
             Fade {}
         }
 
-        ColumnLayout {
-            visible: Media.isPlaying
-            anchors.centerIn: parent
-            spacing: 0
+        Column {
+            id: clockBlock
 
-            LoadedImage {
-                animated: true
-                Layout.preferredHeight: 300
-                Layout.preferredWidth: 300
-                Layout.alignment: Qt.AlignHCenter
-                radius: Tokens.radius.normal //qmllint disable missing-property
-                source: Media.currentPlayer?.trackArtUrl ?? ""
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: root.inputReady ? -root.height * 0.24 : -root.height * 0.04
+            spacing: Utils.s(2)
+            scale: 1
+
+            Behavior on anchors.verticalCenterOffset {
+                Reposition {}
+            }
+            Behavior on scale {
+                Reposition {}
             }
 
             SText {
-                Layout.topMargin: 20
-                Layout.maximumWidth: 200
-                Layout.alignment: Qt.AlignHCenter
-                text: Media.currentPlayer.trackTitle ?? "Unknown"
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Time.time
+                size: !root.inputReady ? Utils.s(120) : Utils.s(100)
+
+                Behavior on size {
+                    Reposition {}
+                }
             }
+
             SText {
-                Layout.maximumWidth: 200
-                Layout.alignment: Qt.AlignHCenter
-                text: Media.currentPlayer.trackArtist ?? "Unknown"
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Time.date
+                size: Utils.s(16)
+                alt: true
             }
         }
 
         Column {
-            anchors.top: parent.top
-            anchors.margins: 40
+            id: loginCard
+
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 5
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: root.inputReady ? root.height * 0.06 : root.height * 0.10
+            spacing: Utils.s(14)
 
-            SText {
-                id: clock
+            opacity: root.inputReady ? 1 : 0
+            enabled: root.inputReady
+            visible: opacity > 0
 
+            Behavior on opacity {
+                Fade {}
+            }
+            Behavior on anchors.verticalCenterOffset {
+                Reposition {}
+            }
+
+            Avatar {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Time.time
-                size: 85
+                width: Utils.s(84)
+                height: width
             }
 
             SText {
-                id: date
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: SysInfo.username ?? ""
+            }
+
+            STextField {
+                id: passwordInput
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Time.date
-                size: 25
+                enabled: !root.context.unlocking
+                placeholder: root.context.showFail ? qsTr("wrong password") : qsTr("password...")
+                secure: true
+                busy: root.context.unlocking
+                implicitWidth: Utils.s(300)
+
+                onAccepted: root.submit()
+                onTextChanged: if (text.length > 0)
+                    root.context.showFail = false
+
+                Keys.onEscapePressed: root.hideInput()
+            }
+
+            SText {
+                id: escHint
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("esc to cancel")
+                size: Tokens.fontSize.medium //qmllint disable missing-property
+                alt: true
+                opacity: root.inputReady ? 0.6 : 0
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    Fade {}
+                }
+            }
+
+            PowerRow {
+                id: powerRow
+
+                anchors.horizontalCenter: parent.horizontalCenter
             }
         }
 
-        SButton {
-            fixedAspectRatio: false
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.margins: 10
-            text: "unlock"
-            onClick: root.context.unlocked()
-        }
-
-        Rectangle {
+        CompactMiniPlayer {
+            visible: Media.isPlaying
+            active: root.shown
+            showBackground: true
+            showBorder: true
+            radius: Utils.s(Tokens.radius.normal) //qmllint disable missing-property
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottomMargin: root.inputReady ? -2 * implicitHeight : Utils.s(70)
             anchors.bottom: parent.bottom
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.margins: 30
-            implicitHeight: loginrow.implicitHeight + 18 * 2
-            implicitWidth: loginrow.implicitWidth + 18 * 2
 
-            color: Colors.bg
-            radius: height / 2
-
-            RowLayout {
-                id: loginrow
-
-                anchors.centerIn: parent
-                spacing: 20
-
-                LoadedImage {
-                    id: imageLoader
-
-                    Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
-                    Layout.preferredHeight: 60
-                    Layout.preferredWidth: 60
-                    source: Cache.display.user.avatar
-                    active: Lock.locked
-                    radius: height / 2
-                }
-
-                Rectangle {
-                    id: rectcontent
-
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitHeight: textRow.implicitHeight + 8 * 2
-                    implicitWidth: textRow.implicitWidth + 8 * 2
-                    color: Colors.surface_container
-                    radius: height / 2
-
-                    RowLayout {
-                        id: textRow
-
-                        anchors.centerIn: parent
-                        anchors.margins: 10
-                        spacing: 8
-
-                        TextIcon {
-                            id: lockIcon
-
-                            Layout.alignment: Qt.AlignCenter
-                            text: root.context.unlocking ? "lock_open" : "lock"
-                        }
-
-                        // STextField {
-                        //     id: box
-                        //     focus: true
-                        //     transparent: true
-                        //     echoMode: TextInput.Password
-                        //     inputMethodHints: Qt.ImhSensitiveData
-                        //     Layout.alignment: Qt.AlignCenter
-                        //     Layout.preferredWidth: 250
-                        //     transformOrigin: Item.Center
-                        //     placeholderText: SysInfo.username
-
-                        //     onTextChanged: () => {
-                        //         if (text != "") {
-                        //             root.context.showFail = false;
-                        //         }
-                        //     }
-
-                        //     onAccepted: () => {
-                        //         root.validate();
-                        //     }
-
-                        //     Connections {
-                        //         target: root.context
-
-                        //         function onUnlockingChanged() {
-                        //             if (root.context.unlocking === false) {
-                        //                 box.text = "";
-                        //             }
-                        //         }
-
-                        //         function onPamSuccess() {
-                        //             lockIcon.text = "lock_open_right";
-                        //             bg.scale = 1;
-                        //             content.opacity = 0;
-                        //             delay.restart();
-                        //         }
-                        //     }
-
-                        //     Timer {
-                        //         id: delay
-                        //         interval: 200
-                        //         onTriggered: {
-                        //             root.context.unlocked();
-                        //             console.log("unlock successfully");
-                        //         }
-                        //     }
-
-                        //     Behavior on implicitWidth {
-                        //         Resize {}
-                        //     }
-                        // }
-
-                        TextIcon {
-                            Layout.alignment: Qt.AlignCenter
-                            text: box.echoMode === TextInput.Password ? "visibility" : "visibility_off"
-
-                            SMArea {
-                                onClicked: box.echoMode === TextInput.Password ? box.echoMode = TextInput.Normal : box.echoMode = TextInput.Password
-                            }
-                        }
-                    }
-                }
-
-                SButton {
-                    icon: "arrow_forward"
-                    onClick: root.validate()
-                }
+            Behavior on anchors.bottomMargin {
+                Reposition {}
             }
         }
     }

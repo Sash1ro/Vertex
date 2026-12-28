@@ -3,10 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import qs.components
+import Quickshell.Services.Mpris
 import qs.config
 import qs.services
-import Quickshell.Services.Mpris
 
 Item {
     id: page
@@ -14,11 +13,10 @@ Item {
     required property MprisPlayer modelData
     required property int index
 
-    property bool popupCurrent: false
+    property bool active: true
     property int currentIndex: 0
     property real pageWidth: Utils.s(250)
     property bool showThumbnail: false
-    property bool compact: false
 
     property alias topContent: topSlot.data
     property alias leftActions: leftSlot.data
@@ -36,7 +34,7 @@ Item {
     readonly property real displayPosition: songSlider.pressed ? songSlider.value * songDuration : currentPos
     readonly property bool isCurrentPage: currentIndex === index
     readonly property bool playing: !(modelData.playbackState === MprisPlaybackState.Stopped)
-    readonly property bool shouldBeLoaded: page.visible && popupCurrent && PopupService.open
+    readonly property bool shouldBeLoaded: page.visible && page.active
     readonly property bool shouldBeShown: playing && !songSlider.pressed && shouldBeLoaded
 
     function seekTo(pos: real): void {
@@ -78,7 +76,6 @@ Item {
         Item {
             id: topSlot
 
-            visible: !page.compact
             Layout.fillWidth: true
             Layout.preferredHeight: page.pageWidth
         }
@@ -105,12 +102,12 @@ Item {
 
                     SText {
                         Layout.maximumWidth: Math.ceil(baseLayout.width * 0.7)
-                        text: page.playing ? page.songTitle : qsTr("Noting is playing")
+                        text: page.playing ? page.songTitle : qsTr("Nothing is playing")
                     }
                     SText {
                         alt: true
                         Layout.maximumWidth: Math.ceil(baseLayout.width * 0.7)
-                        text: page.playing ? page.songArtist : qsTr("Choose a song !!")
+                        text: page.playing ? page.songArtist : qsTr("Choose a song!")
                     }
                 }
             }
@@ -167,7 +164,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.alignment: Qt.AlignBottom
-            spacing: Utils.s(Tokens.spacing.verySmall)
+            spacing: Utils.s(Tokens.spacing.verySmall) //qmllint disable missing-property
 
             Item {
                 Layout.fillWidth: true
@@ -184,7 +181,7 @@ Item {
 
             Row {
                 Layout.alignment: Qt.AlignVCenter
-                spacing: 0//qmllint disable missing-property
+                spacing: 0 //qmllint disable missing-property
 
                 IconButton {
                     icon: "skip_previous"
