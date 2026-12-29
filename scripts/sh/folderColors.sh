@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-source "$HOME/.config/quickshell/scripts/sh/base.env"
+source "$HOME/.config/quickshell/vertex/scripts/sh/base.env"
 
 folder_file="$QUICKSHELL/data/matugen-folder-color"
 colors_json="$QUICKSHELL/data/matugen-colors.json"

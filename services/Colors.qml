@@ -11,7 +11,7 @@ Singleton {
 
     property color transparent: "transparent"
     property color bg: Qt.rgba(Colors.surface.r, Colors.surface.g, Colors.surface.b, Tokens.targetOpacity)
-    property string filePath: Quickshell.env("HOME") + "/.config/quickshell/data/matugen-colors.json"
+    property string filePath: Quickshell.shellPath("data/matugen-colors.json")
     property var jsonData: ({})
     property bool loaded: false
 
