@@ -1,4 +1,5 @@
 .qmlls.ini
 .qmlformat.ini
 .vscode
+data
 AGENTS.md

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import qs.animations
 import qs.config
 import qs.services
 
@@ -9,15 +10,20 @@ Item {
     id: root
 
     property real pageWidth: Utils.s(250)
+    property real lyricWidth: Utils.s(300)
     property real pageSpacing: Utils.s(Tokens.spacing.normal) //qmllint disable missing-property
     property real contentPadding: Utils.s(Tokens.spacing.normal) //qmllint disable missing-property
     property Component pageDelegate
+    property bool supportsLyrics: false
+    property bool lyricOpen: false
     property bool mediaColorGrad: false
     property bool showBackground: false
     property bool showBorder: false
     property real radius: 0
     property bool active: true
     property bool showIndicator: true
+
+    readonly property real currentPageWidth: pageWidth + (supportsLyrics && lyricOpen ? lyricWidth + pageSpacing : 0)
 
     property string sourceImage: {
         const players = Media.getPlayers() ?? [];
@@ -82,17 +88,29 @@ Item {
         clip: true
         spacing: root.pageSpacing
         anchors.centerIn: parent
-        implicitWidth: root.pageWidth
+        implicitWidth: root.currentPageWidth
         implicitHeight: activePage ? activePage.implicitHeight : 0
 
         onCountChanged: syncCurrentIndex()
         Component.onCompleted: Qt.callLater(syncCurrentIndex)
+
+        Connections {
+            function onCurrentPlayerChanged(): void {
+                Qt.callLater(layout.syncCurrentIndex);
+            }
+
+            target: Media
+        }
 
         Repeater {
             id: rep
 
             model: Media.getPlayers() ?? []
             delegate: root.pageDelegate
+        }
+
+        Behavior on implicitWidth {
+            Settle {}
         }
     }
 

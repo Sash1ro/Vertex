@@ -58,9 +58,9 @@ ShellPanel {
                 clip: true
                 Layout.preferredWidth: implicitWidth
 
-                Behavior on Layout.preferredWidth {
-                    Pop {}
-                }
+                // Behavior on Layout.preferredWidth {
+                //     Pop {}
+                // }
 
                 Repeater {
                     model: Ui.sourceColors
@@ -100,6 +100,48 @@ ShellPanel {
                             onClicked: Ui.setSourceColorIndex(swatch.index)
                         }
                     }
+                }
+            }
+
+            IconButton {
+                id: refreshB
+
+                readonly property bool busy: Session.wallpapersScanning   // adapt to your property
+
+                icon: "cached"
+                animateIcon: true
+                onLeftClicked: Session.scanWallpapers(true)
+
+                onBusyChanged: {
+                    if (busy) {
+                        settleAnim.stop();
+                        spinAnim.start();
+                    } else {
+                        spinAnim.stop();
+                        settleAnim.from = rotation;
+                        settleAnim.to = (Math.floor(rotation / 360) + 1) * 360;
+                        settleAnim.start();
+                    }
+                }
+
+                NumberAnimation on rotation {
+                    id: spinAnim
+
+                    running: false
+                    from: 0
+                    to: 360
+                    duration: 700
+                    loops: Animation.Infinite
+                }
+
+                NumberAnimation {
+                    id: settleAnim
+
+                    target: refreshB
+                    property: "rotation"
+                    duration: 600
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 1.4
                 }
             }
         }

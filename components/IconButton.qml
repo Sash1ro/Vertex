@@ -14,6 +14,8 @@ Rectangle {
     property string icon: "ads_click"
     property real pressedRatio: 0.9
 
+    property bool animateIcon: false
+
     property color rippleColor: Colors.on_surface_variant
     property color iconColor: Colors.on_surface
     property real hoverAlpha: 0.1
@@ -62,6 +64,7 @@ Rectangle {
         size: root.iconSize
 
         scale: marea.pressed ? root.pressedRatio : 1
+        renderType: root.animateIcon ? Text.CurveRendering : Text.NativeRendering
 
         Behavior on scale {
             Settle {

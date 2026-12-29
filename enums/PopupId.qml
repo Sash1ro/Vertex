@@ -7,7 +7,6 @@ Singleton {
     enum Id {
         None,
         Music,
-        Lyrics,
         Calendar,
         Tray,
         TrayMenu,

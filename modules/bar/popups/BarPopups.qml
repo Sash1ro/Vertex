@@ -36,7 +36,7 @@ ShellSurface {
     property bool switching: false
     property int shownId: PopupId.None
 
-    readonly property var slotList: [calSlot, qickSlot, musicSlot, traySlot, trayMenuSlot, lyricsSlot]
+    readonly property var slotList: [calSlot, qickSlot, musicSlot, traySlot, trayMenuSlot]
 
     readonly property Slot activeSlot: slotList.find(s => s.slotId === shownId) ?? null
     readonly property real contentW: activeSlot?.item?.implicitWidth ?? 0 //qmllint disable missing-property
@@ -292,13 +292,6 @@ ShellSurface {
 
                 slotId: PopupId.TrayMenu
                 sourceComponent: TrayMenu {}
-            }
-
-            Slot {
-                id: lyricsSlot
-
-                slotId: PopupId.Lyrics
-                sourceComponent: LyricsPlayerPopup {}
             }
         }
 

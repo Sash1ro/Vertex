@@ -3,9 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import qs.animations
 import qs.services
 import qs.config
-import qs.animations
 import qs.components
 
 PopupContent {

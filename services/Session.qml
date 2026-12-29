@@ -25,16 +25,11 @@ Singleton {
     function detectCompositor(): void {
         const env = Quickshell.env("XDG_CURRENT_DESKTOP");
         const desktop = env?.trim().toLowerCase() ?? "";
-        if (desktop !== "" && desktop.includes("hyprland"))
-            root.compositor = Compositor.Hyprland;
-        else if (desktop !== "" && desktop.includes("niri"))
-            root.compositor = Compositor.Niri;
-
-        if (root.compositor >= 0)
-            Logger.info("Session", `${desktop} detected`);
-        else {
+        if (desktop === "" || !desktop.includes("hyprland")) {
             Logger.error("FATAL", `Incompatible compositor`);
             Quickshell.execDetached(["sh", "-c", "pkill -9 qs"]);
+        } else {
+            Logger.info("Session", `${desktop} detected`);
         }
     }
 

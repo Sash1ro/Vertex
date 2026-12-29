@@ -16,7 +16,5 @@ PopupContent {
         id: player
 
         active: root.isShown
-        showLyricsButton: true
-        onLyricsRequested: PopupService.toggle(PopupId.Lyrics, null, root.targetScreen)
     }
 }

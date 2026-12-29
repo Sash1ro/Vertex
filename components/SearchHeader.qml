@@ -30,7 +30,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: Utils.s(30)
         Layout.bottomMargin: Utils.s(Tokens.spacing.verySmall)
-        spacing: Utils.s(Tokens.spacing.big)
+        spacing: Utils.s(Tokens.spacing.small)
 
         RowLayout {
             Layout.fillWidth: true
